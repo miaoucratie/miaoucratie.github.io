@@ -64,7 +64,7 @@
 .mm-h2wrap { grid-column: 1; grid-row: 1; }
 .mm-rail2 > p, .mm-rr { grid-column: 1; }
 .mm-rail2 > .mm-quote, .mm-rail2 > .mm-pola, .mm-rail2 > .mm-arts { position: sticky; top: 96px; grid-column: 2; grid-row: 2 / span 40; align-self: start; }
-.mm-rail2 > .mm-pola { justify-self: center; max-width: 380px; }
+.mm-rail2 > .mm-pola { justify-self: center; width: min(100%, 380px); }
 .mm-rail2 > p:last-child { margin-bottom: 0; }
 
 /* Articles */

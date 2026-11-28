@@ -1,0 +1,74 @@
+/* Page visite traitement */
+
+.art-page--traitement { --vt-retrait: 32px; --vt-rayon: 16px; }
+.art-page--traitement > .art-flux { margin-inline: auto; }
+.art-page--traitement .art-corps { padding-bottom: 0; }
+.art-page--traitement .art-corps > :last-child { margin-bottom: 0; }
+
+/* Texte courant */
+.art-page--traitement :is(.art-chapo, .art-corps > p, .cred-item p) { text-align: justify; }
+.art-page--traitement :is(.art-chapo, .art-corps > p, .cred-item p, .cred-item li) { font-size: 17px; line-height: 1.75; }
+.art-page--traitement .art-corps > p { margin-bottom: 16px; }
+.art-page--traitement sup { line-height: 0; }
+.art-page--traitement .art-barre-nom { text-wrap: balance; }
+
+/* Titres */
+.art-page--traitement :is(h1, h2, h3) { text-wrap: balance; }
+.art-page--traitement .art-corps > h2 { margin-bottom: 24px; }
+
+/* Haut de page */
+.vt-promesse { margin-bottom: 16px; font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
+.art-page--traitement .hero-ctas { margin-top: 24px; }
+.art-page--traitement .art-hero .avis-rating { margin: 16px 0 0; }
+
+/* Cadres */
+.art-page--traitement :is(.cred-item, .art-fig, .art-sources) { border-radius: var(--vt-rayon); }
+.art-page--traitement .cred-item { padding: 24px var(--vt-retrait) 24px calc(var(--vt-retrait) - 3px); }
+.art-page--traitement .cred-item--alerte { padding-left: calc(var(--vt-retrait) - 4px); }
+.art-page--traitement .art-fig:not(.art-fig--photo) { padding: 24px calc(var(--vt-retrait) - 1.5px); }
+.art-page--traitement .art-fig--photo figcaption { align-content: center; text-align: justify; padding: 16px 18px; }
+.art-page--traitement .art-sources { padding-inline: var(--vt-retrait); }
+.art-page--traitement .art-fin h2 { margin-bottom: 24px; }
+
+/* Photos */
+.vt-photos { display: grid; grid-template-columns: 1.438fr .846fr; column-gap: 16px; margin: var(--e-bloc) 0; }
+.vt-photos > .art-fig { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; }
+.vt-photos > .art-fig img { height: 100%; object-fit: cover; }
+
+/* Raisons */
+.vt-raisons { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; }
+.art-page--traitement .art-corps > .vt-raisons { margin: 0 0 32px; padding: 0; list-style: none; }
+.art-page--traitement .vt-raisons li { margin: 0; padding: 24px 20px; background: var(--warm); border-radius: var(--vt-rayon); text-align: center; }
+.art-page--traitement :is(.vt-raisons, .cred-item) h3 { margin-bottom: 8px; font-size: 22px; }
+.vt-raisons p { line-height: 1.6; color: var(--mid); }
+
+/* Étapes */
+.art-page--traitement .steps-row { margin-bottom: 32px; }
+.art-page--traitement .steps-row .step p { font-size: 15px; }
+
+@media (min-width: 769px) {
+  .art-page--traitement .steps-row { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+}
+
+/* Limites */
+.art-page--traitement .vt-non ul { margin: 0; padding: 0; list-style: none; }
+.art-page--traitement .vt-non li { position: relative; margin: 0; padding-left: 28px; color: var(--mid); }
+.art-page--traitement .vt-non li + li { margin-top: 12px; }
+.vt-non li::before { content: "\2715"; position: absolute; left: 0; font-weight: 700; color: var(--rust); }
+.art-page--traitement .art-corps > .vt-non { margin-top: 0; margin-bottom: 24px; }
+
+@media (max-width: 768px) {
+  .art-page--traitement { --vt-retrait: 18px; }
+  .art-page--traitement :is(.art-chapo, .art-corps > p, .cred-item p, .cred-item li) { font-size: 16px; }
+}
+
+@media (max-width: 700px) {
+  .vt-raisons { grid-auto-flow: row; }
+  .vt-photos { grid-template-columns: minmax(0, 1fr); row-gap: 16px; }
+  .vt-photos > .art-fig { display: block; }
+  .vt-photos > .art-fig img { height: auto; }
+}
+
+@media (max-width: 480px) {
+  .art-page--traitement :is(.art-chapo, .art-corps > p, .cred-item p, .cred-item li) { font-size: 15px; }
+}
