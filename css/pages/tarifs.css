@@ -87,7 +87,7 @@
 /* ══ LES REMISES ══ */
 /* Couleurs par groupe */
 .svc-garde{--svc:#A8472A;--svc-ombre:rgba(168,71,42,.3)}
-.svc-soins{--svc:#1E5566;--svc-ombre:rgba(30,85,102,.3)}
+.svc-traitement{--svc:#1E5566;--svc-ombre:rgba(30,85,102,.3)}
 .svc-comportement{--svc:#4A6B58;--svc-ombre:rgba(74,107,88,.3)}
 .t-bande.t-bande--remises{--sens:#4A6B58}
 /* Titre de section */
