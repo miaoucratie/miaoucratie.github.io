@@ -1435,6 +1435,10 @@ body.reservation-page .flatpickr-weekdays {
   font-variant-numeric: tabular-nums;
 }
 
+.prix__ligne--remise {
+  color: #4f7058;
+}
+
 .prix__total {
   display: flex;
   justify-content: space-between;

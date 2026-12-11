@@ -885,12 +885,12 @@ const TARIF_VISITE_FERIE_EUR = 22.5;
 
 const euros = (montant) => `${Number.isInteger(montant) ? montant : montant.toFixed(2).replace(".", ",")}\u00a0€`;
 
-function ajouterLigne(conteneur, libelle, montant) {
+function ajouterLigne(conteneur, libelle, montant, remise = false) {
   const ligne = document.createElement("p");
   const nom = document.createElement("span");
   const valeur = document.createElement("span");
 
-  ligne.className = "prix__ligne";
+  ligne.className = remise ? "prix__ligne prix__ligne--remise" : "prix__ligne";
   nom.textContent = libelle;
   valeur.textContent = montant;
   ligne.append(nom, valeur);
@@ -949,10 +949,10 @@ function afficherPrix() {
 
   ajouterLigne(lignes, `Tarif de base (${tarif}), ${visites}`, euros(estimation.base * estimation.visites));
   if (sansSolidaire.remise > 0) {
-    ajouterLigne(lignes, "Remise séjour long", `−\u00a0${euros(sansSolidaire.remise)}`);
+    ajouterLigne(lignes, "Remise séjour long", `−\u00a0${euros(sansSolidaire.remise)}`, true);
   }
   if (remiseSolidaire > 0) {
-    ajouterLigne(lignes, "Remise famille d’accueil ou adoptant", `−\u00a0${euros(remiseSolidaire)}`);
+    ajouterLigne(lignes, "Remise famille d’accueil ou adoptant", `−\u00a0${euros(remiseSolidaire)}`, true);
   }
   if (estimation.majoration > 0) {
     ajouterLigne(lignes, "Majoration du 1er mai", `+\u00a0${euros(estimation.majoration)}`);
