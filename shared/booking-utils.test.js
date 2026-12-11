@@ -351,6 +351,83 @@ describe('validation de la demande', () => {
   });
 });
 
+describe('services de la demande', () => {
+  const identite = {
+    nom: 'Essai',
+    prenom: 'Claire',
+    telephone: '06 39 98 12 34',
+    email: 'Claire.Essai@Example.FR',
+  };
+  const visite = { ...identite, service: 'visite', nombreChats: '1', traitement: 'Insuline matin et soir', creneaux: 'Vers 8 h' };
+  const bilan = { ...identite, service: 'bilan', preoccupation: 'Il griffe les meubles la nuit' };
+  const valider = (demande, indispo = []) => validateReservationPayload(demande, indispo, { now: '2030-01-01' });
+
+  test('sans service, la demande est une garde', () => {
+    assert.equal(sanitizeReservationPayload(demandeValide).service, 'garde');
+    assert.equal(sanitizeReservationPayload({ ...demandeValide, service: 'autre' }).service, 'garde');
+  });
+
+  test('reconnait les trois services', () => {
+    for (const service of ['garde', 'visite', 'bilan']) {
+      assert.equal(sanitizeReservationPayload({ service }).service, service);
+    }
+  });
+
+  test('les cases cochees se lisent sous leurs deux noms', () => {
+    const r = sanitizeReservationPayload({ deja_client: 'oui', solidaire: 'oui', urgent: true });
+    assert.equal(r.dejaClient, true);
+    assert.equal(r.solidaire, true);
+    assert.equal(r.urgent, true);
+    assert.equal(sanitizeReservationPayload({}).urgent, false);
+  });
+
+  test('une garde exige toujours ses dates et sa commune', () => {
+    const r = valider({ ...identite, service: 'garde', nombreChats: '1', frequence: '1 visite par jour' });
+    assert.ok(r.errors.dateDebut);
+    assert.ok(r.errors.dateFin);
+    assert.ok(r.errors.commune);
+  });
+
+  test('une visite complete passe sans dates, sans frequence et sans commune', () => {
+    const r = valider(visite);
+    assert.equal(r.isValid, true, `erreurs inattendues : ${JSON.stringify(r.errors)}`);
+  });
+
+  test('une visite exige le traitement, les creneaux et le nombre de chats', () => {
+    const r = valider({ ...identite, service: 'visite' });
+    assert.ok(r.errors.traitement);
+    assert.ok(r.errors.creneaux);
+    assert.ok(r.errors.nombreChats);
+    assert.equal(r.errors.dateDebut, undefined);
+    assert.equal(r.errors.frequence, undefined);
+    assert.equal(r.errors.commune, undefined);
+  });
+
+  test('un bilan complet passe sans chats, sans dates et sans commune', () => {
+    const r = valider(bilan);
+    assert.equal(r.isValid, true, `erreurs inattendues : ${JSON.stringify(r.errors)}`);
+  });
+
+  test('un bilan exige ce qui preoccupe', () => {
+    const r = valider({ ...identite, service: 'bilan' });
+    assert.ok(r.errors.preoccupation);
+    assert.equal(r.errors.nombreChats, undefined);
+  });
+
+  test('les indisponibilites ne bloquent ni la visite ni le bilan', () => {
+    const indispo = [{ startDate: '2000-01-01', endDate: '2099-12-31' }];
+    assert.equal(valider(visite, indispo).isValid, true);
+    assert.equal(valider(bilan, indispo).isValid, true);
+  });
+
+  test('l identite reste obligatoire pour chaque service', () => {
+    for (const service of ['visite', 'bilan']) {
+      const r = valider({ service });
+      assert.ok(r.errors.nom && r.errors.prenom && r.errors.telephone && r.errors.email, service);
+    }
+  });
+});
+
 describe('validation des indisponibilites', () => {
   test('une periode coherente passe', () => {
     assert.equal(validateUnavailabilityPayload({ startDate: '2030-07-10', endDate: '2030-07-15' }).isValid, true);

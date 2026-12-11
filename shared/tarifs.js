@@ -90,7 +90,7 @@
     };
   }
 
-  /** Jours d'un morceau, en mois et jour */
+  /** Jours d'un morceau */
   function joursDe({ startDate, endDate }) {
     const jours = [];
     for (let t = Date.parse(startDate); t <= Date.parse(endDate); t += JOUR_MS) {
