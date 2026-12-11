@@ -212,9 +212,6 @@ function appliquerService() {
 
   const garde = service === "garde";
   document.getElementById("carte-observations").hidden = !garde;
-  (garde ? document.getElementById("carte-observations").querySelector(".step-card__content")
-    : document.querySelector('[data-etape="coordonnees"] .step-card__content'))
-    .append(document.getElementById("case-urgent"));
 
   nombreChatsField.required = service !== "bilan";
   communeInput.required = garde;
@@ -851,7 +848,7 @@ function getFormPayload() {
     service: formData.get("service"),
     deja_client: formData.get("deja_client"),
     solidaire: formData.get("solidaire"),
-    urgent: formData.get("urgent"),
+    urgent: formData.get("service") === "garde" ? "" : formData.get("urgent"),
     traitement: formData.get("traitement"),
     creneaux: formData.get("creneaux"),
     preoccupation: formData.get("preoccupation"),
