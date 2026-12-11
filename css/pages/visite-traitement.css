@@ -1,6 +1,6 @@
 /* Page visite traitement */
 
-.art-page--traitement { --vt-retrait: 32px; --vt-rayon: 16px; }
+.art-page--traitement { --vt-retrait: 32px; --vt-rayon: 16px; --vt-vert: #4F7058; --vt-vert-fonce: #3F5C47; }
 .art-page--traitement > .art-flux { margin-inline: auto; }
 .art-page--traitement .art-corps { padding-bottom: 0; }
 .art-page--traitement .art-corps > :last-child { margin-bottom: 0; }
@@ -18,7 +18,6 @@
 
 /* Haut de page */
 .vt-promesse { margin-bottom: 16px; font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 700; line-height: 1.3; text-wrap: balance; }
-.art-page--traitement .hero-ctas { margin-top: 24px; }
 .art-page--traitement .art-hero .avis-rating { margin: 16px 0 0; }
 
 /* Cadres */
@@ -71,4 +70,41 @@
 
 @media (max-width: 480px) {
   .art-page--traitement :is(.art-chapo, .art-corps > p, .cred-item p, .cred-item li) { font-size: 15px; }
+}
+
+/* Carte de réservation */
+.vt-prix { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; margin: 24px 0; padding: 12px 24px 24px; border-radius: var(--vt-rayon); background: #fff; box-shadow: 0 18px 44px -18px rgba(61, 43, 31, .22), 0 2px 8px rgba(61, 43, 31, .05); text-align: center; }
+.vt-prix-montant { font-size: 17px; font-weight: 600; line-height: 1.4; }
+.vt-prix-montant strong { display: block; margin-bottom: 2px; font-family: 'Cormorant Garamond', serif; font-size: 96px; font-weight: 600; line-height: .95; word-spacing: -.1em; letter-spacing: -.01em; color: var(--vt-vert); }
+.vt-prix ul { list-style: none; }
+.art-page--traitement .vt-prix li { line-height: 1.65; color: var(--mid); }
+.art-page--traitement .vt-prix .hero-ctas { flex-direction: column; gap: 12px; }
+.vt-prix .hero-ctas a { justify-content: center; min-height: 54px; }
+.art-page--traitement .btn-primary { background: var(--vt-vert); box-shadow: 0 6px 18px rgba(79, 112, 88, .28); }
+.art-page--traitement .btn-primary:hover { background: var(--vt-vert-fonce); }
+.vt-prix .btn-secondary { background: #fff; }
+.art-page--traitement .art-corps > .hero-ctas { justify-content: center; margin: 0 0 32px; }
+
+@media (min-width: 768px) {
+  .vt-hero { display: grid; grid-template-columns: minmax(0, 1fr) 300px; column-gap: 40px; }
+  .vt-hero > * { grid-column: 1; }
+  .vt-hero > :first-child { justify-self: start; }
+  .vt-hero > .vt-prix { grid-area: 1 / 2 / span 5; margin: 0; }
+  .vt-hero > .avis-rating { align-self: end; }
+  .vt-promesse span { display: block; }
+}
+
+@media (max-width: 767px) {
+  .vt-prix { padding: 12px 20px 20px; }
+  .vt-prix-montant strong { font-size: 80px; }
+}
+
+@media (min-width: 768px) and (max-width: 900px) {
+  .vt-hero { grid-template-columns: minmax(0, 1fr) 268px; column-gap: 28px; }
+  .vt-prix { padding: 12px 18px 18px; }
+  .vt-prix-montant strong { font-size: 80px; }
+}
+
+@media (max-width: 340px) {
+  .art-page--traitement .art-hero .art-chapo { font-size: 14.5px; }
 }
