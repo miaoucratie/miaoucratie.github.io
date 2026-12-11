@@ -325,9 +325,11 @@ export function validateReservationPayload(payload = {}, unavailableRanges = [],
     errors.prenom = "Merci de renseigner votre prénom.";
   }
 
-  if (!sanitized.telephone) {
+  const client = sanitized.dejaClient;
+
+  if (!client && !sanitized.telephone) {
     errors.telephone = "Merci de renseigner votre téléphone de contact.";
-  } else if (sanitized.telephone.replace(/[^\d+]/g, "").length < 10) {
+  } else if (!client && sanitized.telephone.replace(/[^\d+]/g, "").length < 10) {
     errors.telephone = "Merci de renseigner un numéro de téléphone valide.";
   }
 
@@ -335,15 +337,15 @@ export function validateReservationPayload(payload = {}, unavailableRanges = [],
     errors.whatsapp = "Merci de renseigner un numéro WhatsApp valide ou de laisser ce champ vide.";
   }
 
-  if (!sanitized.email) {
+  if (!client && !sanitized.email) {
     errors.email = "Merci de renseigner votre e-mail de contact.";
-  } else if (!EMAIL_REGEX.test(sanitized.email)) {
+  } else if (!client && !EMAIL_REGEX.test(sanitized.email)) {
     errors.email = "Merci de renseigner une adresse e-mail valide.";
   }
 
   const garde = sanitized.service === "garde";
 
-  if (garde && !sanitized.commune) {
+  if (garde && !client && !sanitized.commune) {
     errors.commune = "Merci de renseigner votre commune.";
   }
 

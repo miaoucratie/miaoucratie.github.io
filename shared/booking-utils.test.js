@@ -428,6 +428,44 @@ describe('services de la demande', () => {
   });
 });
 
+describe('client deja connu', () => {
+  const sansCoordonnees = { ...demandeValide, telephone: '', email: '', commune: '', adresse: '', whatsapp: '' };
+  const valider = (modif = {}) =>
+    validateReservationPayload({ ...sansCoordonnees, ...modif }, [], { now: '2030-01-01' });
+
+  test('sans la case, telephone, e-mail et commune restent exiges', () => {
+    const r = valider();
+    assert.ok(r.errors.telephone && r.errors.email && r.errors.commune);
+  });
+
+  test('avec la case, une garde passe sans telephone, e-mail ni commune', () => {
+    const r = valider({ dejaClient: true });
+    assert.equal(r.isValid, true, `erreurs inattendues : ${JSON.stringify(r.errors)}`);
+  });
+
+  test('la case se lit aussi sous le nom du formulaire', () => {
+    assert.equal(valider({ deja_client: 'oui' }).isValid, true);
+  });
+
+  test('un client doit toujours donner son nom et son prenom', () => {
+    const r = valider({ dejaClient: true, nom: '', prenom: '' });
+    assert.ok(r.errors.nom && r.errors.prenom);
+  });
+
+  test('un client garde ses dates et son nombre de chats a remplir', () => {
+    const r = valider({ dejaClient: true, dateDebut: '', nombreChats: '' });
+    assert.ok(r.errors.dateDebut && r.errors.nombreChats);
+  });
+
+  test('une visite et un bilan passent sans coordonnees pour un client', () => {
+    const identite = { nom: 'Essai', prenom: 'Claire', dejaClient: true };
+    const visite = { ...identite, service: 'visite', nombreChats: '1', traitement: 'Insuline', creneaux: 'Vers 8 h' };
+    const bilan = { ...identite, service: 'bilan', preoccupation: 'Il griffe la nuit' };
+    assert.equal(validateReservationPayload(visite, [], { now: '2030-01-01' }).isValid, true);
+    assert.equal(validateReservationPayload(bilan, [], { now: '2030-01-01' }).isValid, true);
+  });
+});
+
 describe('validation des indisponibilites', () => {
   test('une periode coherente passe', () => {
     assert.equal(validateUnavailabilityPayload({ startDate: '2030-07-10', endDate: '2030-07-15' }).isValid, true);

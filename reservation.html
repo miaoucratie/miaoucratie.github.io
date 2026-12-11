@@ -201,7 +201,7 @@
                 </div>
               </fieldset>
 
-              <p class="encadre" data-pour="bilan" hidden>Votre chat vous inquiète déjà&nbsp;? N’attendez pas avril pour m’en parler&nbsp;: écrivez-moi, je vous réponds, et nous pouvons réserver votre bilan dès maintenant. Premiers rendez-vous à partir d’avril.</p>
+              <p class="encadre" data-pour="bilan" hidden>Le bilan comportemental ouvre en avril, mais vous pouvez déjà m’écrire. On prépare le rendez-vous ensemble, et je vous donne des conseils gratuits sur ce qu’il vaut mieux préparer d’ici là.</p>
 
               <div class="field" data-field="preoccupation" data-pour="bilan" hidden>
                 <label for="preoccupation">Ce qui vous préoccupe <span aria-hidden="true">*</span></label>
@@ -298,11 +298,6 @@
               <h3 id="step-2-title">Vos coordonnées</h3>
             </div>
             <div class="step-card__content">
-              <label class="case">
-                <input type="checkbox" name="deja_client" id="deja_client" value="oui">
-                <span>Je suis déjà client</span>
-              </label>
-
               <div class="grid grid--two">
                 <div class="field" data-field="nom">
                   <label for="nom">Nom <span aria-hidden="true">*</span></label>
@@ -315,7 +310,14 @@
                   <input id="prenom" name="prenom" type="text" maxlength="100" required autocomplete="given-name" placeholder="Votre prénom">
                   <p class="field-error" id="prenom-error" aria-live="polite"></p>
                 </div>
+              </div>
 
+              <label class="case">
+                <input type="checkbox" name="deja_client" id="deja_client" value="oui">
+                <span>Je suis déjà client et mes coordonnées n’ont pas changé</span>
+              </label>
+
+              <div class="grid grid--two" id="coordonnees-details">
                 <div class="field" data-field="telephone">
                   <label for="telephone">Téléphone de contact <span aria-hidden="true">*</span></label>
                   <input id="telephone" name="telephone" type="tel" maxlength="30" required autocomplete="tel" inputmode="tel" placeholder="06 39 98 12 34">

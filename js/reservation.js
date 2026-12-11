@@ -238,7 +238,8 @@ function appliquerService() {
 /* Déjà client */
 function appliquerClient() {
   const client = form.querySelector("#deja_client").checked;
-  document.getElementById("champ-adresse").hidden = client;
+  document.getElementById("coordonnees-details").hidden = client;
+  communeInput.required = serviceChoisi() === "garde" && !client;
   document.getElementById("observations-label").textContent = client
     ? "Ce qui a changé"
     : "Ses habitudes, ses manies, ce qu'il faut savoir";
@@ -833,16 +834,18 @@ function getDateFieldValue(fieldId, fieldName) {
 
 function getFormPayload() {
   const formData = new FormData(form);
+  const client = Boolean(formData.get("deja_client"));
+  const coordonnees = (nom) => (client ? "" : formData.get(nom));
   return {
     nom: formData.get("nom"),
     prenom: formData.get("prenom"),
-    telephone: formData.get("telephone"),
-    whatsapp: formData.get("whatsapp"),
-    email: formData.get("email"),
-    commune: formData.get("commune"),
-    commune_code: formData.get("commune_code"),
-    commune_code_postal: formData.get("commune_code_postal"),
-    adresse: formData.get("adresse"),
+    telephone: coordonnees("telephone"),
+    whatsapp: coordonnees("whatsapp"),
+    email: coordonnees("email"),
+    commune: coordonnees("commune"),
+    commune_code: coordonnees("commune_code"),
+    commune_code_postal: coordonnees("commune_code_postal"),
+    adresse: coordonnees("adresse"),
     nombre_chats: formData.get("nombre_chats"),
     frequence: formData.get("frequence"),
     service: formData.get("service"),
