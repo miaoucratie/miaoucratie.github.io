@@ -27,6 +27,16 @@
   /** Remise par visite */
   const REMISE_PAR_VISITE_EUR = 1;
 
+  /** Jour majoré et part ajoutée */
+  const JOUR_MAJORE = '05-01';
+  const MAJORATION = 0.5;
+
+  /** Période à remise unique */
+  const FORTE_DEMANDE = Object.freeze({ debut: '07-21', fin: '08-31' });
+
+  /** Durée d'un jour */
+  const JOUR_MS = 86400000;
+
   /** Tarif d'une visite */
   function nombreDeChats(chats) {
     return Math.max(1, Math.trunc(Number(chats) || 1));
@@ -80,6 +90,68 @@
     };
   }
 
+  /** Jours d'un morceau, en mois et jour */
+  function joursDe({ startDate, endDate }) {
+    const jours = [];
+    for (let t = Date.parse(startDate); t <= Date.parse(endDate); t += JOUR_MS) {
+      jours.push(new Date(t).toISOString().slice(5, 10));
+    }
+    return jours;
+  }
+
+  /** Estimation d'une garde par ses dates */
+  function estimerGarde({ chats = 1, segments = [], visitesParJour = 1, solidaire = false, km = 0 } = {}) {
+    const parJour = Number(visitesParJour) === 2 ? 2 : 1;
+    const morceaux = segments.map(joursDe);
+    const jours = morceaux.flat();
+    const visites = jours.length * parJour;
+
+    if (!visites) {
+      return null;
+    }
+
+    if (nombreDeChats(chats) > MAX_CHATS_TARIF) {
+      return { surDevis: true, chats: nombreDeChats(chats), visites };
+    }
+
+    const base = tarifVisite(chats);
+    let remises = 0;
+    let visitesMajorees = 0;
+
+    for (const morceau of morceaux) {
+      const sejourLong = morceau.length * parJour >= SEUIL_SEJOUR_LONG;
+      const droits = Number(sejourLong) + Number(Boolean(solidaire));
+
+      for (const jour of morceau) {
+        if (jour === JOUR_MAJORE) {
+          visitesMajorees += parJour;
+          continue;
+        }
+        const remiseUnique = jour >= FORTE_DEMANDE.debut && jour <= FORTE_DEMANDE.fin;
+        remises += (remiseUnique ? Math.min(droits, 1) : droits) * parJour;
+      }
+    }
+
+    const remise = remises * REMISE_PAR_VISITE_EUR;
+    const majoration = arrondirCentimes(visitesMajorees * base * MAJORATION);
+    const supplementKm = Math.max(0, Number(km) || 0) * 2 * FRAIS_KM_EUR * visites;
+    const total = arrondirCentimes(base * visites - remise + majoration + supplementKm);
+    const acompte = arrondirCentimes(total * TAUX_ACOMPTE);
+
+    return {
+      surDevis: false,
+      base,
+      visites,
+      remise,
+      visitesMajorees,
+      majoration,
+      supplementKm: arrondirCentimes(supplementKm),
+      total,
+      acompte,
+      solde: arrondirCentimes(total - acompte),
+    };
+  }
+
   racine.MiaouTarifs = Object.freeze({
     FRAIS_KM_EUR,
     TAUX_ACOMPTE,
@@ -91,5 +163,6 @@
     arrondirCentimes,
     formatEuros,
     estimerSejour,
+    estimerGarde,
   });
 })(globalThis);

@@ -87,7 +87,7 @@
 <link rel="stylesheet" href="css/couches.css">
 </head>
 
-<body class="reservation-page">
+<body class="reservation-page" data-service="garde">
   <!-- GENERATED:TOPBAR:START -->
 <header class="topbar"><div class="tmenu-wrap"><button class="tmenu-btn" id="tmenuBtn" aria-expanded="false">&#9776; Menu</button><nav class="tmenu-panel" id="tmenuPanel" hidden aria-label="Menu principal">
     <a href="/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.6V21h14V9.6"/></svg>Accueil</a>
@@ -109,10 +109,10 @@
       <div class="container hero__grid">
         <div class="hero__content">
           <p class="reservation-kicker eyebrow"><span aria-hidden="true">📅</span><span>Demande de réservation</span></p>
-          <h1><span class="nowrap">Réserver une garde</span> <span>pour vos chats</span></h1>
+          <h1><span class="nowrap" id="titre-service">Réserver une garde</span> <span id="titre-objet">pour vos chats</span></h1>
           <p class="hero__lead">
-            Remplissez le formulaire, je vous réponds sous 24 à 48&nbsp;h.<br/>
-            Rien n'est confirmé avant qu'on se soit rencontrés à la pré-visite.
+            Remplissez le formulaire, je vous réponds sous 24 à 48&nbsp;h.<span data-pour="garde"><br/>
+            Rien n'est confirmé avant qu'on se soit rencontrés à la pré-visite.</span>
           </p>
         </div>
 
@@ -157,8 +157,8 @@
           <p class="reservation-section-kicker eyebrow"><span aria-hidden="true">📅</span><span>Votre demande</span></p>
           <h2 id="form-title">Parlons de votre chat</h2>
           <p class="section-heading__lead">
-            Je lis chaque demande et je vous réponds sous 24 à 48&nbsp;h.<br/>
-            Ensuite, on convient d'une pré-visite offerte, avant toute confirmation.
+            Je lis chaque demande et je vous réponds sous 24 à 48&nbsp;h.<span data-pour="garde"><br/>
+            Ensuite, on convient d'une pré-visite offerte, avant toute confirmation.</span>
           </p>
           <p class="section-heading__lead">
             Les champs suivis d'une étoile sont obligatoires.
@@ -177,12 +177,131 @@
             <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
           </div>
 
-          <section class="step-card" aria-labelledby="step-1-title">
-            <div class="step-card__index" aria-hidden="true">1</div>
+          <section class="step-card" aria-labelledby="step-1-title" data-etape="garde">
+            <div class="step-card__header">
+              <div class="step-card__index" aria-hidden="true" data-numero>1</div>
+              <h3 id="step-1-title" data-titre-carte>Détails de la garde</h3>
+            </div>
             <div class="step-card__content">
-              <div class="step-card__header">
-                <h3 id="step-1-title">Vos coordonnées</h3>
+              <fieldset class="service-choix">
+                <legend>Votre service</legend>
+                <div class="service-choix__liste">
+                  <label class="service-option service-option--garde">
+                    <input type="radio" name="service" value="garde" checked>
+                    <span class="service-option__nom">Garde à domicile</span>
+                  </label>
+                  <label class="service-option service-option--visite">
+                    <input type="radio" name="service" value="visite">
+                    <span class="service-option__nom">Visite traitement</span>
+                  </label>
+                  <label class="service-option service-option--bilan">
+                    <input type="radio" name="service" value="bilan">
+                    <span class="service-option__nom">Bilan comportemental</span>
+                  </label>
+                </div>
+              </fieldset>
+
+              <p class="encadre" data-pour="bilan" hidden>Votre chat vous inquiète déjà&nbsp;? N’attendez pas avril pour m’en parler&nbsp;: écrivez-moi, je vous réponds, et nous pouvons réserver votre bilan dès maintenant. Premiers rendez-vous à partir d’avril.</p>
+
+              <div class="field" data-field="preoccupation" data-pour="bilan" hidden>
+                <label for="preoccupation">Ce qui vous préoccupe <span aria-hidden="true">*</span></label>
+                <textarea id="preoccupation" name="preoccupation" rows="5" maxlength="1500"></textarea>
+                <p class="field-error" id="preoccupation-error" aria-live="polite"></p>
               </div>
+
+              <div class="grid grid--two" data-pour="garde visite">
+                <div class="field" data-field="nombreChats">
+                  <label for="nombreChats">Nombre de chats <span data-pour="garde">à garder </span><span aria-hidden="true">*</span></label>
+                  <input id="nombreChats" name="nombre_chats" type="number" inputmode="numeric" min="1" step="1" required placeholder="1">
+                  <p class="field-error" id="nombreChats-error" aria-live="polite"></p>
+                </div>
+
+                <div class="field" data-field="frequence" data-pour="garde">
+                  <label for="frequence">Fréquence de visites <span aria-hidden="true">*</span></label>
+                  <select id="frequence" name="frequence" required>
+                    <option value="1 visite par jour" selected>1 visite par jour</option>
+                    <option value="2 visites par jour">2 visites par jour</option>
+                  </select>
+                  <p class="field-error" id="frequence-error" aria-live="polite"></p>
+                </div>
+              </div>
+
+              <p class="field-help" data-pour="garde">Pour un chat en bonne santé, une visite par jour suffit en général. Deux si traitement, chaton, chat âgé ou anxieux.</p>
+
+              <div class="field" data-field="traitement" data-pour="visite" hidden>
+                <label for="traitement">Le traitement et ce qui coince <span aria-hidden="true">*</span></label>
+                <textarea id="traitement" name="traitement" rows="4" maxlength="1500"></textarea>
+                <p class="field-error" id="traitement-error" aria-live="polite"></p>
+              </div>
+
+              <div class="field" data-field="creneaux" data-pour="visite" hidden>
+                <label for="creneaux">Jours et heures qui vous arrangent <span aria-hidden="true">*</span></label>
+                <textarea id="creneaux" name="creneaux" rows="3" maxlength="500"></textarea>
+                <p class="field-error" id="creneaux-error" aria-live="polite"></p>
+              </div>
+
+              <div class="grid grid--two" data-pour="garde">
+                <div class="field" data-field="dateDebut">
+                  <label for="dateDebut">Date de début <span aria-hidden="true">*</span></label>
+                  <input id="dateDebut" name="date_debut" type="text" inputmode="none" required placeholder="Choisir une date">
+                  <p class="field-error" id="dateDebut-error" aria-live="polite"></p>
+                </div>
+
+                <div class="field" data-field="dateFin">
+                  <label for="dateFin">Date de fin <span aria-hidden="true">*</span></label>
+                  <input id="dateFin" name="date_fin" type="text" inputmode="none" required placeholder="Choisir une date">
+                  <p class="field-error" id="dateFin-error" aria-live="polite"></p>
+                </div>
+              </div>
+
+              <div class="availability-note" id="availability-note" aria-live="polite" data-pour="garde">
+                Vérification des disponibilités en cours…
+              </div>
+
+              <div class="periode" id="periode-recap" aria-live="polite" hidden>
+                <p class="periode__phrase" id="periode-phrase"></p>
+                <div class="periode__barre" id="periode-barre" aria-hidden="true"></div>
+                <div class="periode__bornes" id="periode-bornes" aria-hidden="true"></div>
+                <ul class="periode__legende" id="periode-legende" aria-hidden="true" hidden>
+                  <li><i class="periode__pastille periode__pastille--oui"></i>Je suis disponible</li>
+                  <li><i class="periode__pastille periode__pastille--non"></i>Je ne le suis pas</li>
+                </ul>
+              </div>
+
+              <aside class="relais" id="relais" aria-label="Autre solution de garde" hidden>
+                <p class="relais__texte" id="relais-texte"></p>
+                <p class="relais__identite"><span class="relais__lieu">La Maison Koala</span> <span aria-hidden="true">·</span> <span class="relais__lieu">Argentré-du-Plessis</span></p>
+                <a class="button button--tiers" href="mailto:lamaisonkoala@gmail.com">Contacter Éva</a>
+                <p class="field-help">Ouvre votre messagerie, votre formulaire reste&nbsp;rempli.</p>
+                <p class="field-help relais__secours">Ou par téléphone&nbsp;: <a href="tel:+33646152894">06&nbsp;46&nbsp;15&nbsp;28&nbsp;94</a></p>
+              </aside>
+
+              <p class="field-error" id="dateRange-error" aria-live="polite"></p>
+
+              <label class="case" data-pour="garde">
+                <input type="checkbox" name="solidaire" value="oui">
+                <span>Famille d’accueil ou adoptant, sur justificatif</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="step-card prix" id="prix" aria-labelledby="prix-titre" hidden>
+            <h3 class="prix__titre" id="prix-titre" data-titre-prix>Estimation du coût</h3>
+            <div class="prix__lignes" id="prix-lignes"></div>
+            <p class="prix__total" id="prix-total" hidden></p>
+            <p class="prix__note" id="prix-note"></p>
+          </section>
+
+          <section class="step-card" aria-labelledby="step-2-title" data-etape="coordonnees">
+            <div class="step-card__header">
+              <div class="step-card__index" aria-hidden="true" data-numero>2</div>
+              <h3 id="step-2-title">Vos coordonnées</h3>
+            </div>
+            <div class="step-card__content">
+              <label class="case">
+                <input type="checkbox" name="deja_client" id="deja_client" value="oui">
+                <span>Je suis déjà client</span>
+              </label>
 
               <div class="grid grid--two">
                 <div class="field" data-field="nom">
@@ -219,7 +338,7 @@
                 </div>
 
                 <div class="field field--full" data-field="commune">
-                  <label for="commune">Commune de résidence <span aria-hidden="true">*</span></label>
+                  <label for="commune">Commune de résidence <span data-pour="garde" aria-hidden="true">*</span><span class="field-optional" data-pour="visite bilan" hidden>facultatif</span></label>
                   <div class="autocomplete" data-autocomplete>
                     <input
                       id="commune"
@@ -237,10 +356,10 @@
                     <input type="hidden" name="commune_code_postal" id="commune_code_postal">
                     <div id="commune-suggestions" class="autocomplete__list" role="listbox" hidden></div>
                   </div>
-                                    <p class="field-error" id="commune-error" aria-live="polite"></p>
+                  <p class="field-error" id="commune-error" aria-live="polite"></p>
                 </div>
 
-                <div class="field field--full" data-field="adresse">
+                <div class="field field--full" data-field="adresse" id="champ-adresse">
                   <label for="adresse">Adresse <span class="field-optional">facultatif</span></label>
                   <div class="autocomplete" data-autocomplete>
                     <input
@@ -256,93 +375,21 @@
                       placeholder="Numéro et nom de la rue">
                     <div id="adresse-suggestions" class="autocomplete__list" role="listbox" hidden></div>
                   </div>
+                  <p class="field-help" data-pour="garde">L’adresse m’aide à estimer votre devis au plus près. Elle ne sert qu’à ça et à la pré-visite chez vous.</p>
                   <p class="field-error" id="adresse-error" aria-live="polite"></p>
                 </div>
               </div>
             </div>
           </section>
 
-          <section class="step-card" aria-labelledby="step-2-title">
-            <div class="step-card__index" aria-hidden="true">2</div>
-            <div class="step-card__content">
-              <div class="step-card__header">
-                <h3 id="step-2-title">Détails de la garde</h3>
-              </div>
-
-              <div class="grid grid--two">
-                <div class="field" data-field="nombreChats">
-                  <label for="nombreChats">Nombre de chats à garder <span aria-hidden="true">*</span></label>
-                  <input id="nombreChats" name="nombre_chats" type="number" inputmode="numeric" min="1" step="1" required placeholder="1">
-                  <p class="field-error" id="nombreChats-error" aria-live="polite"></p>
-                </div>
-
-                <div class="field" data-field="frequence">
-                  <label for="frequence">Fréquence de visites <span aria-hidden="true">*</span></label>
-                  <select id="frequence" name="frequence" required>
-                    <option value="">Sélectionnez une fréquence</option>
-                    <option value="1 visite par jour">1 visite par jour</option>
-                    <option value="2 visites par jour">2 visites par jour</option>
-                    <option value="autre">Autre besoin à préciser</option>
-                  </select>
-                  <p class="field-help">Pour un chat en bonne santé, une visite par jour suffit en général.<br/>Deux si traitement, chaton, chat âgé ou anxieux.</p>
-                  <p class="field-error" id="frequence-error" aria-live="polite"></p>
-                </div>
-
-                <div class="field field--full" data-field="autreFrequence" id="autre-frequence-wrapper" hidden>
-                  <label for="autreFrequence">Précisez votre autre besoin <span aria-hidden="true">*</span></label>
-                  <input id="autreFrequence" name="frequence_autre" type="text" maxlength="160" placeholder="Ex. horaires spécifiques, alternance particulière...">
-                  <p class="field-error" id="autreFrequence-error" aria-live="polite"></p>
-                </div>
-
-                <div class="field" data-field="dateDebut">
-                  <label for="dateDebut">Date de début <span aria-hidden="true">*</span></label>
-                  <input id="dateDebut" name="date_debut" type="text" inputmode="none" required placeholder="Choisir une date">
-                  <p class="field-error" id="dateDebut-error" aria-live="polite"></p>
-                </div>
-
-                <div class="field" data-field="dateFin">
-                  <label for="dateFin">Date de fin <span aria-hidden="true">*</span></label>
-                  <input id="dateFin" name="date_fin" type="text" inputmode="none" required placeholder="Choisir une date">
-                  <p class="field-help">La date de fin ne peut pas être antérieure à la date de début.</p>
-                  <p class="field-error" id="dateFin-error" aria-live="polite"></p>
-                </div>
-              </div>
-
-              <div class="availability-note" id="availability-note" aria-live="polite">
-                Vérification des disponibilités en cours…
-              </div>
-
-              <div class="periode" id="periode-recap" aria-live="polite" hidden>
-                <p class="periode__phrase" id="periode-phrase"></p>
-                <div class="periode__barre" id="periode-barre" aria-hidden="true"></div>
-                <div class="periode__bornes" id="periode-bornes" aria-hidden="true"></div>
-                <ul class="periode__legende" id="periode-legende" aria-hidden="true" hidden>
-                  <li><i class="periode__pastille periode__pastille--oui"></i>Je suis disponible</li>
-                  <li><i class="periode__pastille periode__pastille--non"></i>Je ne le suis pas</li>
-                </ul>
-              </div>
-
-              <aside class="relais" id="relais" aria-label="Autre solution de garde" hidden>
-                <p class="relais__texte" id="relais-texte"></p>
-                <p class="relais__identite"><span class="relais__lieu">La Maison Koala</span> <span aria-hidden="true">·</span> <span class="relais__lieu">Argentré-du-Plessis</span></p>
-                <a class="button button--tiers" href="mailto:lamaisonkoala@gmail.com">Contacter Éva</a>
-                <p class="field-help">Ouvre votre messagerie, votre formulaire reste&nbsp;rempli.</p>
-                <p class="field-help relais__secours">Ou par téléphone&nbsp;: <a href="tel:+33646152894">06&nbsp;46&nbsp;15&nbsp;28&nbsp;94</a></p>
-              </aside>
-
-              <p class="field-error field-error--block" id="dateRange-error" aria-live="polite"></p>
+          <section class="step-card" aria-labelledby="step-3-title" data-etape="observations" id="carte-observations">
+            <div class="step-card__header">
+              <div class="step-card__index" aria-hidden="true" data-numero>3</div>
+              <h3 id="step-3-title">Observations utiles</h3>
             </div>
-          </section>
-
-          <section class="step-card" aria-labelledby="step-3-title">
-            <div class="step-card__index" aria-hidden="true">3</div>
             <div class="step-card__content">
-              <div class="step-card__header">
-                <h3 id="step-3-title">Observations utiles</h3>
-              </div>
-
               <div class="field" data-field="observations">
-                <label for="observations">Ses habitudes, ses manies, ce qu'il faut savoir</label>
+                <label for="observations" id="observations-label">Ses habitudes, ses manies, ce qu'il faut savoir</label>
                 <textarea id="observations" name="observations" rows="7" maxlength="1500" placeholder="Alimentation spécifique, traitement médical, caractère, cachettes préférées, points d’attention…"></textarea>
                 <p class="field-help">
                   Écrivez ce que vous voulez, même en vrac. On complètera ensemble à la pré-visite.
@@ -350,6 +397,10 @@
                 <p class="field-help">1&nbsp;500&nbsp;caractères au maximum</p>
                 <p class="field-error" id="observations-error" aria-live="polite"></p>
               </div>
+              <label class="case" id="case-urgent">
+                <input type="checkbox" name="urgent" value="oui">
+                <span>C’est urgent</span>
+              </label>
             </div>
           </section>
 

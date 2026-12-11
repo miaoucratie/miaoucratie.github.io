@@ -24,9 +24,9 @@
   --container: 1180px;
   --header-height: 5.5rem;
   --font-body: "DM Sans", "Segoe UI", system-ui, sans-serif;
-  --focus-ring: 0 0 0 3px rgba(201, 107, 62, 0.28);
   color-scheme: light;
 }
+
 
 body {
   line-height: 1.6;
@@ -228,7 +228,7 @@ body.reservation-page .hero h1 span.nowrap {
 
 .reservation-form {
   display: grid;
-  gap: 1.6rem;
+  gap: 1.5rem;
 }
 
 .step-card,
@@ -243,30 +243,33 @@ body.reservation-page .hero h1 span.nowrap {
 
 .step-card {
   position: relative;
+  display: grid;
+  gap: 1.5rem;
   padding: 1.5rem;
+  border-radius: var(--radius-card);
 }
 
 .step-card__index {
-  width: 2.65rem;
-  height: 2.65rem;
+  width: 2rem;
+  height: 2rem;
   display: inline-grid;
   place-items: center;
   border-radius: 50%;
-  color: var(--color-primary-deep);
-  background: var(--color-card-soft);
-  border: 1px solid rgba(201, 107, 62, 0.25);
-  font-weight: 700;
-  margin-bottom: 1rem;
+  color: var(--service);
+  background: var(--service-clair);
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .step-card__content {
   display: grid;
-  gap: 1.25rem;
+  gap: 1rem;
 }
 
 .step-card__header {
-  display: grid;
-  gap: 0.35rem;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .grid {
@@ -285,8 +288,11 @@ body.reservation-page .hero h1 span.nowrap {
 
 .field {
   display: grid;
-  gap: 0.45rem;
   align-content: start;
+}
+
+.field label {
+  margin-bottom: 0.5rem;
 }
 
 .field--honeypot {
@@ -296,23 +302,23 @@ body.reservation-page .hero h1 span.nowrap {
 }
 
 label {
-  font-size: 0.94rem;
+  font-size: 0.875rem;
   font-weight: 600;
 }
 
 .field-optional {
-  font-size: 0.88rem;
-  font-weight: 500;
+  font-size: 0.875rem;
+  font-weight: 400;
   color: var(--color-muted);
 }
 
-input,
+input:not([type="checkbox"], [type="radio"]),
 select,
 textarea {
   width: 100%;
-  min-height: 3.4rem;
+  min-height: 3.5rem;
   padding: 0.95rem 1rem;
-  border-radius: 1.1rem;
+  border-radius: 1rem;
   border: 1px solid transparent;
   background: #faf7f4;
   color: var(--color-text);
@@ -320,13 +326,21 @@ textarea {
 }
 
 /* Hauteur des champs */
-input:not([type='hidden']),
+input:not([type="hidden"], [type="checkbox"], [type="radio"]),
 select {
-  height: 3.6rem;
+  height: 3.5rem;
+}
+
+select {
+  appearance: none;
+  padding-right: 3rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%236f6258' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
 }
 
 textarea {
-  min-height: 12rem;
+  min-height: 7rem;
   resize: vertical;
 }
 
@@ -346,21 +360,20 @@ textarea[aria-invalid="true"],
 
 
 .field-help {
-  margin: 0.55rem 0 0;
+  margin: 0.5rem 0 0;
   color: var(--color-muted);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
   line-height: 1.45;
 }
 
 .field-error {
-  min-height: 1.15rem;
-  margin: 0.45rem 0 0;
+  margin: 0.5rem 0 0;
   color: var(--color-error-text);
-  font-size: 0.88rem;
+  font-size: 0.875rem;
 }
 
-.field-error--block {
-  min-height: 1.3rem;
+.field-error:empty {
+  margin: 0;
 }
 
 .autocomplete {
@@ -368,31 +381,24 @@ textarea[aria-invalid="true"],
 }
 
 .availability-note {
-  padding: 0.9rem 1rem;
-  border-radius: 1rem;
-  background: #fbf6f1;
   color: var(--color-muted);
-  font-size: 0.94rem;
+  font-size: 0.875rem;
 }
 
 /* Récapitulatif et relais */
 .periode,
 .relais {
   display: grid;
-  padding: 1.05rem 1.15rem;
-  border-radius: 1.1rem;
-  background: var(--color-card);
-  border: 1px solid var(--color-border-soft);
 }
 
 .periode {
-  gap: 0.7rem;
+  gap: 0.5rem;
 }
 
 .periode__phrase,
 .relais__texte {
-  font-size: 0.96rem;
-  color: var(--color-text);
+  font-size: 0.875rem;
+  color: var(--color-muted);
 }
 
 .periode__barre {
@@ -404,7 +410,7 @@ textarea[aria-invalid="true"],
 }
 
 .periode__seg--oui {
-  background: var(--color-primary);
+  background: var(--service);
 }
 
 .periode__seg--non,
@@ -442,12 +448,16 @@ textarea[aria-invalid="true"],
 }
 
 .periode__pastille--oui {
-  background: var(--color-primary);
+  background: var(--service);
 }
 
 /* Encart d'un tiers */
 .relais {
   gap: 0.65rem;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--color-card);
+  border: 1px solid var(--color-border-soft);
   justify-items: start;
   border-left: 4px solid var(--color-tiers);
 }
@@ -512,7 +522,7 @@ textarea[aria-invalid="true"],
   justify-content: center;
   align-items: center;
   gap: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
   transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease, color 0.18s ease;
 }
 
@@ -532,9 +542,9 @@ textarea[aria-invalid="true"],
 
 .button--primary {
   min-width: min(100%, 18rem);
-  background: linear-gradient(135deg, #a8472a 0%, #8b3921 100%);
+  background: var(--service);
   color: #fff;
-  box-shadow: 0 16px 26px rgba(201, 107, 62, 0.24);
+  box-shadow: 0 16px 26px color-mix(in srgb, var(--service) 24%, transparent);
 }
 
 .button--secondary {
@@ -800,12 +810,12 @@ textarea[aria-invalid="true"],
 }
 
 .flatpickr-calendar {
-  border-radius: 1.2rem;
+  border-radius: 1rem;
   box-shadow: var(--shadow-card);
 }
 
 .flatpickr-months {
-  background: var(--color-card-soft);
+  background: var(--service-clair);
 }
 
 
@@ -818,10 +828,24 @@ textarea[aria-invalid="true"],
 .flatpickr-day.selected:focus,
 .flatpickr-day.startRange:focus,
 .flatpickr-day.endRange:focus {
-  background: var(--color-primary);
-  border-color: var(--color-primary);
+  background: var(--service);
+  border-color: var(--service);
 }
 
+/* Jours de la période */
+.flatpickr-day.jour-periode {
+  background: var(--service-clair);
+  border-color: transparent;
+}
+
+.flatpickr-day.today {
+  border-color: var(--service);
+}
+
+.flatpickr-months .flatpickr-prev-month:hover svg,
+.flatpickr-months .flatpickr-next-month:hover svg {
+  fill: var(--service);
+}
 
 /* Dates passées */
 .flatpickr-day.flatpickr-disabled,
@@ -834,13 +858,13 @@ textarea[aria-invalid="true"],
 
 /* Jours indisponibles */
 .flatpickr-day.jour-indisponible {
-  color: var(--color-text);
-  background: repeating-linear-gradient(135deg, #ded3c8 0 5px, #ece4db 5px 10px);
+  color: #8a7d72;
+  text-decoration: line-through;
   border-color: transparent;
 }
 
 .flatpickr-day.jour-indisponible:hover {
-  border-color: rgba(201, 107, 62, 0.45);
+  border-color: var(--service);
 }
 
 .flatpickr-day.jour-indisponible.selected,
@@ -899,10 +923,6 @@ textarea[aria-invalid="true"],
     grid-column: 1 / -1;
   }
 
-  .step-card {
-    padding: 1.8rem 1.95rem;
-  }
-
   .admin-panel {
     grid-column: span 2;
     padding: 1.8rem;
@@ -915,26 +935,6 @@ textarea[aria-invalid="true"],
 
   .admin-panel__toolbar-actions {
     justify-content: flex-end;
-  }
-}
-
-@media (min-width: 64rem) {
-  .step-card {
-    display: grid;
-    grid-template-columns: 4.2rem minmax(0, 1fr);
-    gap: 1rem;
-    align-items: start;
-  }
-
-  .step-card__index {
-    margin-top: 0.25rem;
-    margin-bottom: 0;
-    width: 3rem;
-    height: 3rem;
-  }
-
-  .step-card__content {
-    padding-left: 0.35rem;
   }
 }
 
@@ -953,6 +953,9 @@ textarea[aria-invalid="true"],
 
 /* Intégration */
 body.reservation-page {
+  --service: #A8472A;
+  --service-clair: #FDF3EC;
+  --focus-ring: 0 0 0 3px color-mix(in srgb, var(--service) 28%, transparent);
   font-family: var(--font-body);
 }
 
@@ -1150,8 +1153,8 @@ body.reservation-page .section-heading__lead {
   margin-top: 0.8rem;
 }
 
-body.reservation-page .field[data-field="commune"] .field-error {
-  margin-top: 0.55rem;
+body.reservation-page .step-card h3 {
+  font-weight: 600;
 }
 
 body.reservation-page .autocomplete__list {
@@ -1266,3 +1269,177 @@ body.reservation-page .flatpickr-weekdays {
 
 /* Preuves sous le formulaire */
 .submit-panel .submit-preuves { color: var(--muted, #7A6B5E); font-size: 14px; margin: 0 0 4px; }
+
+/* Choix du service */
+.service-choix {
+  min-width: 0;
+  border: 0;
+}
+
+.service-choix legend {
+  margin-bottom: 0.5rem;
+  padding: 0;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.service-choix__liste {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr));
+  gap: 1rem;
+}
+
+.service-option {
+  position: relative;
+  display: block;
+  font-size: 1rem;
+}
+
+.service-option--garde {
+  --option: #a8472a;
+  --option-fond: #fdf3ec;
+}
+
+.service-option--visite {
+  --option: #4f7058;
+  --option-fond: #e8efe9;
+}
+
+.service-option--bilan {
+  --option: #2f6a77;
+  --option-fond: #e8f0f2;
+}
+
+.service-option input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.service-option__nom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 3.5rem;
+  padding: 0 1rem;
+  border: 2px solid transparent;
+  border-radius: 1rem;
+  background: #faf7f4;
+  color: var(--option);
+  font-weight: 600;
+}
+
+.service-option:hover .service-option__nom {
+  background: #fff;
+}
+
+.service-option input:checked + .service-option__nom {
+  border-color: var(--option);
+  background: var(--option-fond);
+}
+
+.service-option input:checked + .service-option__nom::after {
+  content: "✓";
+}
+
+.service-option input:focus-visible + .service-option__nom {
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--option) 28%, transparent);
+}
+
+/* Cases à cocher */
+.case {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  font-size: 1rem;
+  font-weight: 400;
+  cursor: pointer;
+}
+
+.case input {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  margin: 0;
+  border: 2px solid #cdbfaf;
+  border-radius: 0.375rem;
+  background: #fff;
+}
+
+.case input:checked {
+  border-color: var(--service);
+  background: var(--service);
+}
+
+.case input:checked::after {
+  content: "✓";
+  color: #fff;
+  font-size: 0.875rem;
+  line-height: 1;
+}
+
+/* Encadré du bilan */
+.encadre {
+  margin: 0;
+  padding: 1rem;
+  border-radius: 1rem;
+  background: var(--service-clair);
+}
+
+/* Estimation du coût */
+.prix {
+  gap: 0.5rem;
+}
+
+.prix__titre {
+  margin: 0;
+  color: var(--service);
+  font-family: "DM Sans", sans-serif;
+  font-size: 0.875rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.prix__lignes {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.prix__ligne {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.prix__total {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin: 0;
+  font-family: "Cormorant Garamond", serif;
+  font-size: 1.75rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.prix__lignes:not(:empty) + .prix__total {
+  margin-top: 0.5rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border-soft);
+}
+
+.prix__note {
+  margin: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+}

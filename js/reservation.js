@@ -13,6 +13,9 @@ import {
   validateReservationPayload,
   validerDatesEnCours,
 } from "../shared/booking-utils.js";
+import "../shared/tarifs.js";
+
+const { estimerGarde } = globalThis.MiaouTarifs;
 
 
 const API_BASE = document
@@ -77,8 +80,7 @@ const submitNote = document.getElementById("submit-note");
 const dateRangeError = document.getElementById("dateRange-error");
 const startedAtField = document.getElementById("started_at");
 const frequencyField = document.getElementById("frequence");
-const otherFrequencyWrapper = document.getElementById("autre-frequence-wrapper");
-const otherFrequencyInput = document.getElementById("autreFrequence");
+const nombreChatsField = document.getElementById("nombreChats");
 const communeInput = document.getElementById("commune");
 const communeCodeInput = document.getElementById("commune_code");
 const communeCodePostalInput = document.getElementById("commune_code_postal");
@@ -94,7 +96,6 @@ const antirobotMotif = document.getElementById("antirobot-motif");
 /* Anti-robot */
 const antirobot = { jeton: "", widget: null, indisponible: false };
 
-init();
 
 /** Événement de mesure */
 function mesurer(nom, parametres = {}) {
@@ -103,13 +104,11 @@ function mesurer(nom, parametres = {}) {
   }
 }
 
-const ETAPES = ["coordonnees", "garde", "observations"];
 const etapesCommencees = new Set();
 
 /* Suivi des étapes */
 function mesurerEtape(field) {
-  const carte = field.closest(".step-card");
-  const etape = ETAPES[[...form.querySelectorAll(".step-card")].indexOf(carte)];
+  const etape = field.closest(".step-card")?.dataset.etape;
 
   if (!etape || etapesCommencees.has(etape)) {
     return;
@@ -129,6 +128,7 @@ function init() {
 
   initDynamicFields();
   initDatePickers();
+  initService();
   restoreDraft();
   attachFieldListeners();
   loadUnavailableRanges();
@@ -141,10 +141,9 @@ function init() {
 }
 
 function initDynamicFields() {
-  toggleOtherFrequency(frequencyField.value);
   frequencyField.addEventListener("change", () => {
-    toggleOtherFrequency(frequencyField.value);
     clearFieldError("frequence");
+    afficherPrix();
     saveDraft();
   });
 
@@ -152,15 +151,106 @@ function initDynamicFields() {
   initAdresseAutocomplete();
 }
 
-function toggleOtherFrequency(value) {
-  const shouldShow = value === "autre";
-  otherFrequencyWrapper.hidden = !shouldShow;
-  otherFrequencyInput.required = shouldShow;
+/* Services */
+const TITRES = {
+  garde: { carte: "Détails de la garde", service: "Réserver une garde", objet: "pour vos chats" },
+  visite: { carte: "Détails de la visite", service: "Réserver une visite", objet: "pour vos chats" },
+  bilan: { carte: "Votre bilan", service: "Réserver un bilan", objet: "pour votre chat" },
+};
 
-  if (!shouldShow) {
-    otherFrequencyInput.value = "";
-    clearFieldError("autreFrequence");
+const champsService = () => [...form.querySelectorAll('input[name="service"]')];
+const serviceChoisi = () => champsService().find((c) => c.checked)?.value || "garde";
+
+function initService() {
+  const demande = new URLSearchParams(window.location.search).get("service");
+
+  if (TITRES[demande]) {
+    champsService().find((c) => c.value === demande).checked = true;
   }
+
+  champsService().forEach((champ) => champ.addEventListener("change", () => {
+    appliquerService();
+    saveDraft();
+  }));
+  form.querySelector("#deja_client").addEventListener("change", () => {
+    appliquerClient();
+    saveDraft();
+  });
+  form.querySelector('[name="solidaire"]').addEventListener("change", () => {
+    afficherPrix();
+    saveDraft();
+  });
+  nombreChatsField.addEventListener("input", afficherPrix);
+
+  appliquerService();
+  appliquerClient();
+}
+
+/* Couleur et blocs du service */
+function appliquerService() {
+  const service = serviceChoisi();
+  const choisi = champsService().find((c) => c.checked);
+  const racine = document.body;
+
+  racine.dataset.service = service;
+  if (service === "garde") {
+    racine.style.removeProperty("--service");
+    racine.style.removeProperty("--service-clair");
+  } else {
+    const style = getComputedStyle(choisi.closest(".service-option"));
+    racine.style.setProperty("--service", style.getPropertyValue("--option"));
+    racine.style.setProperty("--service-clair", style.getPropertyValue("--option-fond"));
+  }
+
+  document.querySelectorAll("[data-pour]").forEach((element) => {
+    element.hidden = !element.dataset.pour.split(" ").includes(service);
+  });
+
+  document.getElementById("titre-service").textContent = TITRES[service].service;
+  document.getElementById("titre-objet").textContent = TITRES[service].objet;
+  document.getElementById("step-1-title").textContent = TITRES[service].carte;
+
+  const garde = service === "garde";
+  document.getElementById("carte-observations").hidden = !garde;
+  (garde ? document.getElementById("carte-observations").querySelector(".step-card__content")
+    : document.querySelector('[data-etape="coordonnees"] .step-card__content'))
+    .append(document.getElementById("case-urgent"));
+
+  nombreChatsField.required = service !== "bilan";
+  communeInput.required = garde;
+  frequencyField.required = garde;
+  startDateInput.required = garde;
+  endDateInput.required = garde;
+
+  appliquerClient();
+  numeroter();
+  clearAllErrors();
+  if (!garde) {
+    setSubmitBlocked(false);
+    periodeRecap.hidden = true;
+    relaisBloc.hidden = true;
+  } else {
+    validateDatesLive();
+  }
+  afficherPrix();
+}
+
+/* Déjà client */
+function appliquerClient() {
+  const client = form.querySelector("#deja_client").checked;
+  document.getElementById("champ-adresse").hidden = client;
+  document.getElementById("observations-label").textContent = client
+    ? "Ce qui a changé"
+    : "Ses habitudes, ses manies, ce qu'il faut savoir";
+}
+
+/* Numéros des cartes */
+function numeroter() {
+  let rang = 0;
+  form.querySelectorAll(".step-card[data-etape]:not([hidden])").forEach((carte) => {
+    rang += 1;
+    carte.querySelector("[data-numero]").textContent = String(rang);
+  });
 }
 
 function initDatePickers() {
@@ -605,6 +695,11 @@ function applyUnavailableRangesToPickers() {
 
 function markUnavailableDay(dayElement, date) {
   const iso = isoFromLocalDate(date);
+  const debut = getDateFieldValue("dateDebut", "date_debut");
+  const fin = getDateFieldValue("dateFin", "date_fin");
+
+  dayElement.classList.toggle("jour-periode", Boolean(debut && fin && iso > debut && iso < fin));
+
   const indisponible = state.unavailableRanges.some(
     (range) => iso >= range.startDate && iso <= range.endDate
   );
@@ -673,7 +768,9 @@ function toFieldKey(fieldName) {
     adresse: "adresse",
     nombre_chats: "nombreChats",
     frequence: "frequence",
-    frequence_autre: "autreFrequence",
+    traitement: "traitement",
+    creneaux: "creneaux",
+    preoccupation: "preoccupation",
     date_debut: "dateDebut",
     date_fin: "dateFin",
     observations: "observations",
@@ -748,7 +845,13 @@ function getFormPayload() {
     adresse: formData.get("adresse"),
     nombre_chats: formData.get("nombre_chats"),
     frequence: formData.get("frequence"),
-    frequence_autre: formData.get("frequence_autre"),
+    service: formData.get("service"),
+    deja_client: formData.get("deja_client"),
+    solidaire: formData.get("solidaire"),
+    urgent: formData.get("urgent"),
+    traitement: formData.get("traitement"),
+    creneaux: formData.get("creneaux"),
+    preoccupation: formData.get("preoccupation"),
     date_debut: getDateFieldValue("dateDebut", "date_debut"),
     date_fin: getDateFieldValue("dateFin", "date_fin"),
     observations: formData.get("observations"),
@@ -758,6 +861,7 @@ function getFormPayload() {
 }
 
 function validateDatesLive() {
+  applyUnavailableRangesToPickers();
   clearFieldError("dateDebut");
   clearFieldError("dateFin");
   clearFieldError("dateRange");
@@ -775,6 +879,94 @@ function validateDatesLive() {
   return renderAvailability(start, end);
 }
 
+/* Estimation du coût */
+const TARIF_VISITE_EUR = 15;
+const TARIF_VISITE_FERIE_EUR = 22.5;
+
+const euros = (montant) => `${Number.isInteger(montant) ? montant : montant.toFixed(2).replace(".", ",")}\u00a0€`;
+
+function ajouterLigne(conteneur, libelle, montant) {
+  const ligne = document.createElement("p");
+  const nom = document.createElement("span");
+  const valeur = document.createElement("span");
+
+  ligne.className = "prix__ligne";
+  nom.textContent = libelle;
+  valeur.textContent = montant;
+  ligne.append(nom, valeur);
+  conteneur.append(ligne);
+}
+
+function afficherPrix() {
+  const service = serviceChoisi();
+  const bloc = document.getElementById("prix");
+  const lignes = document.getElementById("prix-lignes");
+  const total = document.getElementById("prix-total");
+  const note = document.getElementById("prix-note");
+
+  lignes.replaceChildren();
+  total.hidden = false;
+
+  if (service === "bilan") {
+    bloc.hidden = true;
+    return;
+  }
+
+  if (service === "visite") {
+    document.getElementById("prix-titre").textContent = "Tarif";
+    total.textContent = `${euros(TARIF_VISITE_EUR)} par chat et par passage`;
+    note.textContent = `${euros(TARIF_VISITE_FERIE_EUR)} les jours fériés. Déplacement inclus.`;
+    bloc.hidden = false;
+    return;
+  }
+
+  const debut = getDateFieldValue("dateDebut", "date_debut");
+  const fin = getDateFieldValue("dateFin", "date_fin");
+  const chats = Number.parseInt(nombreChatsField.value, 10);
+  const valide = isIsoDate(debut) && isIsoDate(fin) && fin >= debut && chats >= 1;
+  const segments = !valide ? [] : state.availabilityLoaded ? availableSegments(debut, fin, state.unavailableRanges) : [{ startDate: debut, endDate: fin }];
+  const parametres = { chats, segments, visitesParJour: frequencyField.value.startsWith("2") ? 2 : 1 };
+  const estimation = estimerGarde({ ...parametres, solidaire: form.querySelector('[name="solidaire"]').checked });
+
+  document.getElementById("prix-titre").textContent = "Estimation du coût";
+  note.textContent = "D’éventuels frais kilométriques peuvent s’appliquer.";
+  bloc.hidden = !estimation;
+
+  if (!estimation) {
+    return;
+  }
+
+  if (estimation.surDevis) {
+    total.hidden = true;
+    note.textContent = "Au-delà de 5\u00a0chats, chaque garde est différente\u00a0: je vous propose un devis selon leurs besoins.";
+    return;
+  }
+
+  const sansSolidaire = estimerGarde({ ...parametres, solidaire: false });
+  const remiseSolidaire = estimation.remise - sansSolidaire.remise;
+  const visites = `${estimation.visites}\u00a0visite${estimation.visites > 1 ? "s" : ""}`;
+  const tarif = chats <= 2 ? "1-2\u00a0chats" : `${chats}\u00a0chats`;
+
+  ajouterLigne(lignes, `Tarif de base (${tarif}), ${visites}`, euros(estimation.base * estimation.visites));
+  if (sansSolidaire.remise > 0) {
+    ajouterLigne(lignes, "Remise séjour long", `−\u00a0${euros(sansSolidaire.remise)}`);
+  }
+  if (remiseSolidaire > 0) {
+    ajouterLigne(lignes, "Remise famille d’accueil ou adoptant", `−\u00a0${euros(remiseSolidaire)}`);
+  }
+  if (estimation.majoration > 0) {
+    ajouterLigne(lignes, "Majoration du 1er mai", `+\u00a0${euros(estimation.majoration)}`);
+  }
+
+  const partiel = valide && compterJours(segments) < nombreDeJours(debut, fin);
+  total.replaceChildren();
+  const nom = document.createElement("span");
+  const valeur = document.createElement("span");
+  nom.textContent = partiel ? "Total des jours que je peux assurer" : "Total séjour";
+  valeur.textContent = euros(estimation.total);
+  total.append(nom, valeur);
+}
+
 /* Récapitulatif de la période choisie */
 
 /** Seuil du relais */
@@ -787,6 +979,17 @@ const MOIS = [
 
 /** Récapitulatif */
 function renderAvailability(start, end) {
+  if (serviceChoisi() !== "garde") {
+    return true;
+  }
+
+  const rendu = dessinerDisponibilite(start, end);
+  availabilityNote.hidden = !periodeRecap.hidden;
+  afficherPrix();
+  return rendu;
+}
+
+function dessinerDisponibilite(start, end) {
   if (!isIsoDate(start) || !isIsoDate(end) || end < start || !state.availabilityLoaded) {
     periodeRecap.hidden = true;
     relaisBloc.hidden = true;
@@ -808,6 +1011,8 @@ function renderAvailability(start, end) {
   periodeBornes.append(borne(start), borne(end));
 
   periodeLegende.hidden = joursCouverts === 0 || joursCouverts === joursTotal;
+  periodeBarre.hidden = joursCouverts === joursTotal;
+  periodeBornes.hidden = joursCouverts === joursTotal;
   periodeRecap.hidden = false;
 
   if (joursCouverts === joursTotal) {
@@ -1187,7 +1392,9 @@ function clearAllErrors() {
     "adresse",
     "nombreChats",
     "frequence",
-    "autreFrequence",
+    "traitement",
+    "creneaux",
+    "preoccupation",
     "dateDebut",
     "dateFin",
     "dateRange",
@@ -1237,7 +1444,9 @@ function focusFirstError(errors = {}) {
     "commune",
     "nombreChats",
     "frequence",
-    "autreFrequence",
+    "traitement",
+    "creneaux",
+    "preoccupation",
     "dateDebut",
     "dateFin",
     "dateRange",
@@ -1336,10 +1545,23 @@ function appliquerBrouillon(draft) {
   remplir(communeCodePostalInput, texte(draft.communeCodePostal));
   remplir(form.querySelector("#adresse"), texte(draft.adresse));
   remplir(form.querySelector("#nombreChats"), Number.isFinite(draft.nombreChats) ? String(draft.nombreChats) : "");
-  remplir(frequencyField, texte(draft.frequence));
-  toggleOtherFrequency(frequencyField.value);
-  remplir(otherFrequencyInput, texte(draft.autreFrequence));
+  if ([...frequencyField.options].some((option) => option.value === draft.frequence)) {
+    frequencyField.value = draft.frequence;
+  }
   remplir(form.querySelector("#observations"), texte(draft.observations));
+  remplir(form.querySelector("#traitement"), texte(draft.traitement));
+  remplir(form.querySelector("#creneaux"), texte(draft.creneaux));
+  remplir(form.querySelector("#preoccupation"), texte(draft.preoccupation));
+  form.querySelector("#deja_client").checked = draft.dejaClient === true;
+  form.querySelector('[name="solidaire"]').checked = draft.solidaire === true;
+  form.querySelector('[name="urgent"]').checked = draft.urgent === true;
+
+  const demande = new URLSearchParams(window.location.search).get("service");
+  const choix = champsService().find((champ) => champ.value === (TITRES[demande] ? demande : draft.service));
+  if (choix) {
+    choix.checked = true;
+  }
+  appliquerService();
 
   if (Number.isSafeInteger(draft.startedAt) && draft.startedAt > 0) {
     startedAtField.value = String(draft.startedAt);
@@ -1372,7 +1594,7 @@ function resetForNewRequest() {
   syncPickerIsoValue(state.startPicker, "");
   syncPickerIsoValue(state.endPicker, "");
   state.endPicker?.set("minDate", TODAY_ISO);
-  toggleOtherFrequency("");
+  appliquerService();
   clearAllErrors();
   hideAlert();
   masquerSecoursRefus();
@@ -1392,3 +1614,5 @@ function safeParseJson(value) {
     return null;
   }
 }
+
+init();

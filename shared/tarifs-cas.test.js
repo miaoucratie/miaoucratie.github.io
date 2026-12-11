@@ -3,7 +3,7 @@ import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
 import './tarifs.js';
 
-const { estimerSejour } = globalThis.MiaouTarifs;
+const { estimerSejour, estimerGarde } = globalThis.MiaouTarifs;
 
 const PRIX_PUBLIE = { 1: 18, 2: 18, 3: 22, 4: 26, 5: 29 };
 
@@ -101,4 +101,79 @@ describe('saisies hors normes', () => {
   test("jusqu'à 5 chats, jamais sur devis", () => {
     for (const chats of [1, 2, 3, 4, 5]) assert.equal(estimerSejour({ chats }).surDevis, false);
   });
+});
+
+const periode = (startDate, endDate = startDate) => ({ startDate, endDate });
+
+describe('gardes datées calculées à la main', () => {
+  const cas = [
+    // [paramètres, total, détail]
+    [{ segments: [periode('2027-04-28', '2027-05-04')] }, 129, '6 × 17 + 27, le 1er mai dans le séjour'],
+    [{ segments: [periode('2027-05-01')] }, 27, '1er mai seul'],
+    [{ segments: [periode('2027-05-01')], solidaire: true }, 27, '1er mai, aucune remise'],
+    [{ segments: [periode('2027-05-01')], visitesParJour: 2 }, 54, '1er mai, 2 visites'],
+    [{ segments: [periode('2027-05-01')], chats: 5 }, 43.5, '1er mai, 5 chats'],
+    [{ segments: [periode('2027-05-01')], km: 4 }, 32.6, '1er mai, trajet non majoré'],
+    [{ segments: [periode('2027-07-16', '2027-07-24')] }, 153, '9 × 17'],
+    [{ segments: [periode('2027-03-01', '2027-03-10')], chats: 2, solidaire: true }, 160, '10 × 16'],
+    [{ segments: [periode('2027-03-01', '2027-03-07')], km: 4 }, 158.2, '119 + 39,20'],
+    [{ segments: [periode('2027-07-18', '2027-07-24')], solidaire: true }, 116, '3 × 16 + 4 × 17, début de l’été'],
+    [{ segments: [periode('2027-08-29', '2027-09-04')], solidaire: true }, 115, '3 × 17 + 4 × 16, fin de l’été'],
+    [{ segments: [periode('2027-07-21')], solidaire: true }, 17, 'une visite d’été, solidaire'],
+    [{ segments: [periode('2027-03-01', '2027-03-04')], visitesParJour: 2 }, 136, '8 × 17, 2 visites par jour'],
+    [{ segments: [periode('2027-03-01', '2027-03-03')], visitesParJour: 2 }, 108, '6 × 18'],
+    [{ segments: [periode('2027-03-01', '2027-03-08'), periode('2027-03-12', '2027-03-14')] }, 190, 'deux périodes, deux devis : 8 × 17 puis 3 × 18'],
+    [{ segments: [periode('2027-03-01', '2027-03-08'), periode('2027-03-12', '2027-03-19')] }, 272, 'deux périodes longues : 16 × 17'],
+    [{ segments: [periode('2027-03-01', '2027-03-05'), periode('2027-03-10', '2027-03-14')] }, 180, '5 puis 5, jamais 7 de suite : 10 × 18'],
+    [{ segments: [periode('2027-03-27', '2027-03-29')] }, 54, 'passage à l’heure d’été'],
+    [{ segments: [periode('2027-10-30', '2027-11-01')] }, 54, 'passage à l’heure d’hiver'],
+    [{ segments: [periode('2027-12-31', '2028-01-01')], visitesParJour: '2' }, 72, 'à cheval sur deux années'],
+    [{ segments: [periode('2028-02-28', '2028-03-01')] }, 54, 'année bissextile'],
+  ];
+  for (const [parametres, total, detail] of cas) {
+    test(detail, () => {
+      assert.equal(estimerGarde(parametres).total, total);
+    });
+  }
+
+  test('le détail se recompose', () => {
+    const e = estimerGarde({ segments: [periode('2027-04-28', '2027-05-04')], km: 5 });
+    assert.deepEqual(
+      [e.base, e.visites, e.remise, e.visitesMajorees, e.majoration, e.supplementKm],
+      [18, 7, 6, 1, 9, 49],
+    );
+    assert.equal(e.total, 18 * 7 - e.remise + e.majoration + e.supplementKm);
+    assert.equal(centimes(e.acompte + e.solde), e.total);
+    assert.equal(e.acompte, centimes(e.total * 0.3));
+  });
+
+  test('plus de 5 chats : sur devis, sans aucun montant', () => {
+    const e = estimerGarde({ chats: 6, segments: [periode('2027-05-01', '2027-05-09')] });
+    assert.deepEqual(e, { surDevis: true, chats: 6, visites: 9 });
+  });
+
+  test('sans dates exploitables, aucune estimation', () => {
+    for (const segments of [[], [periode('')], [periode('2027-03-10', '2027-03-01')]]) {
+      assert.equal(estimerGarde({ segments }), null);
+    }
+    assert.equal(estimerGarde(), null);
+  });
+});
+
+describe('hors été et 1er mai, même prix que le simulateur', () => {
+  for (const chats of [1, 2, 3, 4, 5]) {
+    for (const jours of [1, 2, 6, 7, 8, 14, 30]) {
+      for (const solidaire of [false, true]) {
+        for (const km of [0, 2.5, 25]) {
+          test(JSON.stringify({ chats, jours, solidaire, km }), () => {
+            const fin = new Date(Date.UTC(2027, 1, jours)).toISOString().slice(0, 10);
+            const date = estimerGarde({ chats, solidaire, km, segments: [periode('2027-02-01', fin)] });
+            const simple = estimerSejour({ chats, solidaire, km, visites: jours });
+            assert.equal(date.total, simple.total);
+            assert.equal(date.acompte, simple.acompte);
+          });
+        }
+      }
+    }
+  }
 });
