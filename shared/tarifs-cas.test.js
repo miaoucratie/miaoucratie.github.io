@@ -107,7 +107,6 @@ const periode = (startDate, endDate = startDate) => ({ startDate, endDate });
 
 describe('gardes datées calculées à la main', () => {
   const cas = [
-    // [paramètres, total, détail]
     [{ segments: [periode('2027-04-28', '2027-05-04')] }, 129, '6 × 17 + 27, le 1er mai dans le séjour'],
     [{ segments: [periode('2027-05-01')] }, 27, '1er mai seul'],
     [{ segments: [periode('2027-05-01')], solidaire: true }, 27, '1er mai, aucune remise'],
