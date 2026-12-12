@@ -1379,13 +1379,14 @@ describe('trois services', () => {
 
   test('textes au plus long', async () => {
     for (const champs of [
-      { service: 'visite', traitement: 'x'.repeat(1500), creneaux: 'y'.repeat(500) },
-      { service: 'bilan', preoccupation: '🐈'.repeat(750) },
+      { service: 'visite', traitement: 'x'.repeat(1000), creneaux: 'y'.repeat(300), adresse: 'a'.repeat(200) },
+      { service: 'bilan', preoccupation: '🐈'.repeat(750), adresse: 'a'.repeat(200) },
       { observations: 'z'.repeat(1500), adresse: 'a'.repeat(200) },
     ]) {
       const { reponse, relais } = await envoyer(champs);
       assert.equal(reponse.status, 200);
-      assert.ok(relais.brief.length < 2000, String(relais.brief.length));
+      assert.ok(relais.brief.length <= 2000, String(relais.brief.length));
+      assert.ok(!relais.brief.includes('…'), 'texte coupé');
       assert.ok(relais.brief.isWellFormed());
       assert.ok(relais.brief.includes('Demande reçue le : '));
     }

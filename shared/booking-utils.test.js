@@ -258,6 +258,12 @@ describe('nettoyage de la demande', () => {
     assert.equal(s.observations.length, 1500);
   });
 
+  test('traitement : 1000 caractères au plus, créneaux : 300', () => {
+    const s = sanitizeReservationPayload({ traitement: 'a'.repeat(1100), creneaux: 'b'.repeat(400) });
+    assert.equal(s.traitement.length, 1000);
+    assert.equal(s.creneaux.length, 300);
+  });
+
   test('met l adresse en minuscules', () => {
     assert.equal(sanitizeReservationPayload(demandeValide).email, 'claire.essai@example.fr');
   });

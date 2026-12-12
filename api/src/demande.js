@@ -1,6 +1,6 @@
 import { SERVICES, SERVICE_LIBELLES, adresseComplete, formatDateFr } from "../../shared/booking-utils.js";
 
-export const TEXTE_NOTION_MAX = 1900;
+export const TEXTE_NOTION_MAX = 2000;
 
 const OBJETS = Object.freeze({
   garde: "garde",
