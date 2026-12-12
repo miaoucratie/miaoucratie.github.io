@@ -495,3 +495,10 @@ export function lienWhatsapp(numero = "") {
   if (/^0[1-9]\d{8}$/.test(chiffres)) chiffres = `33${chiffres.slice(1)}`;
   return `https://wa.me/${chiffres}`;
 }
+
+/* Noms des services */
+export const SERVICE_LIBELLES = Object.freeze({
+  garde: "Garde à domicile",
+  visite: "Visite traitement",
+  bilan: "Bilan comportemental",
+});

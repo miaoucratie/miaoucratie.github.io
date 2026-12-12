@@ -33,7 +33,12 @@ CREATE TABLE IF NOT EXISTS reservation_requests (
   status TEXT NOT NULL DEFAULT 'pending_email',
   email_message_id TEXT DEFAULT '',
   submitted_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  emailed_at TEXT DEFAULT NULL
+  emailed_at TEXT DEFAULT NULL,
+  service TEXT NOT NULL DEFAULT 'garde',
+  deja_client INTEGER NOT NULL DEFAULT 0,
+  urgent INTEGER NOT NULL DEFAULT 0,
+  solidaire INTEGER NOT NULL DEFAULT 0,
+  details TEXT NOT NULL DEFAULT ''
 );
 
 CREATE INDEX IF NOT EXISTS idx_reservation_requests_dates
