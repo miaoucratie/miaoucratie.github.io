@@ -4,6 +4,11 @@ export const FREQUENCE_OPTIONS = Object.freeze([
   "autre",
 ]);
 
+export const SERVICES = Object.freeze(["garde", "visite", "bilan"]);
+
+/* Case cochée */
+const coche = (valeur) => valeur === true || ["oui", "on", "true"].includes(String(valeur ?? "").toLowerCase());
+
 export const DATE_ISO_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 export const DATE_FR_REGEX = /^(\d{2})[\/\-.](\d{2})[\/\-.](\d{4})$/;
 export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/i;
@@ -235,7 +240,16 @@ export function sanitizeReservationPayload(payload = {}) {
   const frequencyRaw = normalizeWhitespace(payload.frequence ?? payload.frequency ?? "");
   const frequency = frequencyRaw === "Autre besoin à préciser" ? "autre" : frequencyRaw;
 
+  const service = SERVICES.includes(payload.service) ? payload.service : "garde";
+
   return {
+    service,
+    dejaClient: coche(payload.dejaClient ?? payload.deja_client),
+    solidaire: coche(payload.solidaire),
+    urgent: coche(payload.urgent),
+    traitement: safeMultilineText(payload.traitement ?? "", 1500),
+    creneaux: safeMultilineText(payload.creneaux ?? "", 500),
+    preoccupation: safeMultilineText(payload.preoccupation ?? "", 1500),
     nom: safeText(payload.nom, 100),
     prenom: safeText(payload.prenom, 100),
     telephone: safeText(payload.telephone ?? payload.phone ?? "", 30),
@@ -311,9 +325,11 @@ export function validateReservationPayload(payload = {}, unavailableRanges = [],
     errors.prenom = "Merci de renseigner votre prénom.";
   }
 
-  if (!sanitized.telephone) {
+  const client = sanitized.dejaClient;
+
+  if (!client && !sanitized.telephone) {
     errors.telephone = "Merci de renseigner votre téléphone de contact.";
-  } else if (sanitized.telephone.replace(/[^\d+]/g, "").length < 10) {
+  } else if (!client && sanitized.telephone.replace(/[^\d+]/g, "").length < 10) {
     errors.telephone = "Merci de renseigner un numéro de téléphone valide.";
   }
 
@@ -321,27 +337,42 @@ export function validateReservationPayload(payload = {}, unavailableRanges = [],
     errors.whatsapp = "Merci de renseigner un numéro WhatsApp valide ou de laisser ce champ vide.";
   }
 
-  if (!sanitized.email) {
+  if (!client && !sanitized.email) {
     errors.email = "Merci de renseigner votre e-mail de contact.";
-  } else if (!EMAIL_REGEX.test(sanitized.email)) {
+  } else if (!client && !EMAIL_REGEX.test(sanitized.email)) {
     errors.email = "Merci de renseigner une adresse e-mail valide.";
   }
 
-  if (!sanitized.commune) {
+  const garde = sanitized.service === "garde";
+
+  if (garde && !client && !sanitized.commune) {
     errors.commune = "Merci de renseigner votre commune.";
   }
 
-  if (!Number.isInteger(sanitized.nombreChats) || sanitized.nombreChats < 1) {
+  if (sanitized.service !== "bilan" && (!Number.isInteger(sanitized.nombreChats) || sanitized.nombreChats < 1)) {
     errors.nombreChats = "Merci d’indiquer un nombre de chats valide (minimum 1).";
   }
 
-  if (!isIsoDate(sanitized.dateDebut)) {
+  if (sanitized.service === "visite") {
+    if (!sanitized.traitement) {
+      errors.traitement = "Merci de décrire le traitement et ce qui coince.";
+    }
+    if (!sanitized.creneaux) {
+      errors.creneaux = "Merci d’indiquer les jours et heures qui vous arrangent.";
+    }
+  }
+
+  if (sanitized.service === "bilan" && !sanitized.preoccupation) {
+    errors.preoccupation = "Merci de dire ce qui vous préoccupe.";
+  }
+
+  if (garde && !isIsoDate(sanitized.dateDebut)) {
     errors.dateDebut = MESSAGES_DATES.debutInvalide;
-  } else if (sanitized.dateDebut < minDate) {
+  } else if (garde && sanitized.dateDebut < minDate) {
     errors.dateDebut = MESSAGES_DATES.debutPassee;
   }
 
-  if (!isIsoDate(sanitized.dateFin)) {
+  if (garde && !isIsoDate(sanitized.dateFin)) {
     errors.dateFin = MESSAGES_DATES.finInvalide;
   }
 
@@ -349,15 +380,16 @@ export function validateReservationPayload(payload = {}, unavailableRanges = [],
     errors.dateFin = MESSAGES_DATES.finAvantDebut;
   }
 
-  if (!FREQUENCE_OPTIONS.includes(sanitized.frequence)) {
+  if (garde && !FREQUENCE_OPTIONS.includes(sanitized.frequence)) {
     errors.frequence = "Merci de sélectionner une fréquence de visites.";
   }
 
-  if (sanitized.frequence === "autre" && !sanitized.autreFrequence) {
+  if (garde && sanitized.frequence === "autre" && !sanitized.autreFrequence) {
     errors.autreFrequence = "Merci de préciser votre besoin complémentaire.";
   }
 
   if (
+    garde &&
     isIsoDate(sanitized.dateDebut) &&
     isIsoDate(sanitized.dateFin) &&
     sanitized.dateFin >= sanitized.dateDebut &&
@@ -463,3 +495,10 @@ export function lienWhatsapp(numero = "") {
   if (/^0[1-9]\d{8}$/.test(chiffres)) chiffres = `33${chiffres.slice(1)}`;
   return `https://wa.me/${chiffres}`;
 }
+
+/* Noms des services */
+export const SERVICE_LIBELLES = Object.freeze({
+  garde: "Garde à domicile",
+  visite: "Visite traitement",
+  bilan: "Bilan comportemental",
+});

@@ -1,4 +1,5 @@
 import {
+  SERVICE_LIBELLES,
   dateHeureD1,
   demandesRecentes,
   lienWhatsapp,
@@ -311,26 +312,34 @@ function creerCarteDemande(demande) {
     ));
   }
 
+  if (demande.urgent) {
+    card.append(element("p", "demande-card__alerte", "⚠ Urgent"));
+  }
+
+  const periode = demande.dateDebut && demande.dateFin ? formatPeriode(demande.dateDebut, demande.dateFin) : "";
   const tete = element("div", "demande-card__tete");
   tete.append(
     element("h4", "demande-card__nom", `${demande.prenom || ""} ${demande.nom || ""}`.trim()),
-    element("p", "period-card__dates", formatPeriode(demande.dateDebut, demande.dateFin)),
+    element("p", "period-card__dates", [SERVICE_LIBELLES[demande.service || "garde"], periode].filter(Boolean).join(" · ")),
     element("p", "demande-card__recue", `Reçue le ${formatDateHeure(demande.soumiseLe).replace(" à ", " à\u00a0")}`)
   );
   card.append(tete);
 
   const chats = Number(demande.nombreChats) || 0;
   const infos = element("dl", "demande-card__infos");
+  ajouterInfo(infos, "Client", demande.dejaClient ? "Déjà client" : "");
   ajouterInfo(infos, "Commune", demande.commune);
-  ajouterInfo(infos, "Chats", String(chats));
+  ajouterInfo(infos, "Chats", chats ? String(chats) : "");
   ajouterInfo(
     infos,
     "Visites",
     demande.frequence === "autre" ? demande.frequenceAutre || "autre besoin" : demande.frequence,
     "double"
   );
+  ajouterInfo(infos, "Justificatif à recevoir", demande.solidaire ? "Famille d’accueil ou adoptant" : "", "double");
   ajouterInfo(infos, "Adresse", demande.adresse, "large");
   ajouterInfo(infos, "Contact", liensContact(demande), "large");
+  ajouterInfo(infos, "Demande", demande.details, "large");
   ajouterInfo(infos, "Observations", demande.observations, "large");
   card.append(infos);
 
