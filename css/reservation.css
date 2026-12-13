@@ -307,7 +307,6 @@ label {
 }
 
 .field-optional {
-  font-size: 0.875rem;
   font-weight: 400;
   color: var(--color-muted);
 }
@@ -839,7 +838,6 @@ textarea[aria-invalid="true"],
 /* Jours de la période */
 .flatpickr-day.jour-periode {
   background: var(--service-clair);
-  border-color: transparent;
 }
 
 .flatpickr-day.today {
@@ -1286,7 +1284,6 @@ body.reservation-page .flatpickr-weekdays {
 
 .service-choix legend {
   margin-bottom: 0.5rem;
-  padding: 0;
   font-size: 0.875rem;
   font-weight: 600;
 }
@@ -1305,7 +1302,6 @@ body.reservation-page .flatpickr-weekdays {
 
 .service-option {
   position: relative;
-  display: block;
   font-size: 1rem;
 }
 
@@ -1329,7 +1325,6 @@ body.reservation-page .flatpickr-weekdays {
   inset: 0;
   width: 100%;
   height: 100%;
-  margin: 0;
   opacity: 0;
   cursor: pointer;
 }
@@ -1344,7 +1339,6 @@ body.reservation-page .flatpickr-weekdays {
   border-radius: 1rem;
   background: #faf7f4;
   color: var(--option);
-  font-weight: 600;
 }
 
 .service-option:hover .service-option__nom {
@@ -1382,7 +1376,6 @@ body.reservation-page .flatpickr-weekdays {
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
-  margin: 0;
   border: 2px solid #cdbfaf;
   border-radius: 0.375rem;
   background: #fff;
@@ -1402,7 +1395,6 @@ body.reservation-page .flatpickr-weekdays {
 
 /* Encadré du bilan */
 .encadre {
-  margin: 0;
   padding: 1rem;
   border-radius: 1rem;
   background: var(--service-clair);
@@ -1414,7 +1406,6 @@ body.reservation-page .flatpickr-weekdays {
 }
 
 .prix__titre {
-  margin: 0;
   color: var(--service);
   font-family: "DM Sans", sans-serif;
   font-size: 0.875rem;
@@ -1431,7 +1422,6 @@ body.reservation-page .flatpickr-weekdays {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  margin: 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1443,7 +1433,6 @@ body.reservation-page .flatpickr-weekdays {
   display: flex;
   justify-content: space-between;
   gap: 1rem;
-  margin: 0;
   font-family: "Cormorant Garamond", serif;
   font-size: 1.75rem;
   font-weight: 600;
@@ -1457,7 +1446,6 @@ body.reservation-page .flatpickr-weekdays {
 }
 
 .prix__note {
-  margin: 0;
   color: var(--color-muted);
   font-size: 0.875rem;
 }
