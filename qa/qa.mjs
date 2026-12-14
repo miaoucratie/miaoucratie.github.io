@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { randomUUID } from 'node:crypto';
 // Tarifs partagés
 import '../shared/tarifs.js';
+import { testerServices } from './parcours.mjs';
 
 const {
   FRAIS_KM_EUR, TAUX_ACOMPTE, estimerSejour, formatEuros,
@@ -381,7 +382,7 @@ export function memeElement(a, b) {
 
 /* ─── 2. Comportement ────────────────────────────────────────────────── */
 
-const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
+export const attendre = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function testerMenu(page, echecs, nom) {
   const bouton = await page.$('#tmenuBtn');
@@ -1023,7 +1024,7 @@ export async function remplirFormulaire(page) {
 }
 
 /* Envois vers le faux Worker */
-const envoisDepuis = (reseau, depart) => reseau.worker.envois.slice(depart);
+export const envoisDepuis = (reseau, depart) => reseau.worker.envois.slice(depart);
 
 /* Ni e-mail ni signalement */
 function aucunAncienChemin(reseau, depart, courriels, nom, echecs) {
@@ -1034,7 +1035,7 @@ function aucunAncienChemin(reseau, depart, courriels, nom, echecs) {
   if (signalements.length) echecs.push(`${nom} : ${signalements.length} signalement(s), attendu 0`);
 }
 
-async function pageReservation(navigateur, reseau, preparer) {
+export async function pageReservation(navigateur, reseau, preparer) {
   const contexte = await nouveauContexte(navigateur, reseau, { viewport: { width: LARGEURS[0], height: 900 } });
   await refuserLaMesure(contexte);
   await intercepterMesure(contexte, []);
@@ -1816,6 +1817,7 @@ async function main() {
     await testerPeriodeIndisponible(navigateur, base, reseau, echecs);
     await testerGestion(navigateur, base, reseau, echecs);
     await testerDemandes(navigateur, base, reseau, echecs);
+    await testerServices(navigateur, base, reseau, echecs);
     await testerBornesCarte(navigateur, base, reseau, echecs);
 
     // Barre et pied identiques
