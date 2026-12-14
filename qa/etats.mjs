@@ -170,6 +170,17 @@ const SCENARIOS = {
     { nom: 'propositions', agir: async (p) => { await p.fill('#commune', 'Domagné'); await attendre(1200); } },
     { nom: 'calendrier avec période', agir: async (p) => { await remplirFormulaire(p); await p.evaluate(() => document.getElementById('dateFin')._flatpickr.open()); await attendre(400); } },
     {
+      nom: 'cases cochées',
+      agir: async (p) => {
+        await remplirFormulaire(p);
+        for (const nom of ['solidaire', 'deja_client']) {
+          const c = p.locator(`input[type="checkbox"][name="${nom}"]`);
+          if (await c.count() && await c.isVisible()) await c.check();
+        }
+        await attendre(400);
+      },
+    },
+    {
       nom: 'envoi en cours',
       preparer: (c) => c.route('**/public/reservations', async (r) => { await attendre(8000); await r.fallback().catch(() => {}); }),
       agir: async (p) => { await remplirFormulaire(p); await p.waitForFunction(() => window.__antirobot?.rendus === 1, null, { timeout: 5000 }); await p.click('#submit-button'); await attendre(500); },
