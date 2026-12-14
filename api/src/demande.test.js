@@ -43,6 +43,15 @@ describe('champs absents', () => {
     assert.match(brief, /^Adresse : non renseignée/);
   });
 
+  test('un client connu sans adresse n’a pas de ligne d’adresse', () => {
+    const { brief } = messageRelais({
+      ...demande, service: 'bilan', deja_client: 1, adresse: '', commune: '', commune_code_postal: '',
+      nombre_chats: 0, date_debut: '', date_fin: '', frequence: '', details: 'Préoccupation : essai',
+    });
+    assert.doesNotMatch(brief, /Adresse/);
+    assert.match(brief, /^Préoccupation : essai\n\nDemande reçue le : /);
+  });
+
   test('sans dates, ni le résumé ni l’objet n’en inventent', () => {
     const { resume, objet } = messageRelais({ ...demande, date_debut: '', date_fin: '' });
     assert.equal(resume, 'Claire Essai, Domagné (35113)');
