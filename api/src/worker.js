@@ -1,5 +1,4 @@
 import {
-  adresseComplete,
   availableSegments,
   sanitizeReservationPayload,
   sanitizeUnavailabilityPayload,
@@ -14,6 +13,7 @@ import {
   erreurEtapes,
   meilleurOrdre,
 } from "./itineraire.js";
+import { champsDuService, detailsDemande, messageRelais, serviceRefuse } from "./demande.js";
 
 const JSON_HEADERS = {
   "Content-Type": "application/json; charset=utf-8",
@@ -150,7 +150,11 @@ async function handlePublicReservation(request, env, ctx) {
   const corps = await parseJson(request);
   await verifierJeton(request, env, corps?.turnstileToken);
 
-  const payload = sanitizeReservationPayload(corps);
+  if (serviceRefuse(corps?.service)) {
+    throw new HttpError(400, "Le formulaire contient des erreurs.", { service: "Ce service n’existe pas." });
+  }
+
+  const payload = champsDuService(sanitizeReservationPayload(corps));
   const unavailableRanges = await listUnavailabilities(env, { includePast: false, datesSeules: true });
   const validation = validateReservationPayload(payload, unavailableRanges);
 
@@ -181,8 +185,9 @@ async function handlePublicReservation(request, env, ctx) {
     `
       INSERT INTO reservation_requests (
         id, nom, prenom, telephone, whatsapp, email, commune, commune_code, commune_code_postal, adresse,
-        nombre_chats, date_debut, date_fin, frequence, frequence_autre, observations, ip_hash, status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        nombre_chats, date_debut, date_fin, frequence, frequence_autre, observations, ip_hash, status,
+        service, deja_client, urgent, solidaire, details
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
     `
   )
     .bind(
@@ -203,7 +208,12 @@ async function handlePublicReservation(request, env, ctx) {
       validation.sanitized.autreFrequence,
       validation.sanitized.observations,
       ipHash,
-      STATUT_NOTIFICATION_ECHOUEE
+      STATUT_NOTIFICATION_ECHOUEE,
+      validation.sanitized.service,
+      Number(validation.sanitized.dejaClient),
+      Number(validation.sanitized.urgent),
+      Number(validation.sanitized.solidaire),
+      detailsDemande(validation.sanitized)
     )
     .run();
 
@@ -316,7 +326,7 @@ async function relayerDemande(env, reservationId) {
     `
       SELECT id, submitted_at, nom, prenom, telephone, whatsapp, email, commune,
         commune_code_postal, adresse, nombre_chats, date_debut, date_fin, frequence,
-        frequence_autre, observations
+        frequence_autre, observations, service, deja_client, urgent, solidaire, details
       FROM reservation_requests
       WHERE id = ?
     `
@@ -328,43 +338,11 @@ async function relayerDemande(env, reservationId) {
     return false;
   }
 
-  const frequence =
-    demande.frequence === "autre"
-      ? `Autre besoin à préciser${demande.frequence_autre ? ` : ${demande.frequence_autre}` : ""}`
-      : demande.frequence;
-
-  const recueLe = new Intl.DateTimeFormat("fr-FR", {
-    dateStyle: "full",
-    timeStyle: "short",
-    timeZone: "Europe/Paris",
-  }).format(new Date(`${String(demande.submitted_at).replace(" ", "T")}Z`));
-
   try {
     const reponse = await fetch(env.MAKE_WEBHOOK_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-make-apikey": env.MAKE_WEBHOOK_SECRET },
-      body: JSON.stringify({
-        nom: demande.nom,
-        prenom: demande.prenom,
-        email: demande.email,
-        telephone: demande.telephone,
-        whatsapp: demande.whatsapp || "Non renseigné",
-        commune: demande.commune,
-        commune_code_postal: demande.commune_code_postal || "",
-        nombre_chats: Number(demande.nombre_chats),
-        date_debut: demande.date_debut,
-        date_fin: demande.date_fin,
-        frequence,
-        observations: demande.observations || "",
-        submitted_at: recueLe,
-        reservation_id: demande.id,
-        adresse: demande.adresse || "",
-        adresse_complete: adresseComplete({
-          adresse: demande.adresse,
-          commune: demande.commune,
-          communeCodePostal: demande.commune_code_postal,
-        }),
-      }),
+      body: JSON.stringify(messageRelais(demande)),
       signal: AbortSignal.timeout(8000),
     });
     return reponse.ok && (await reponse.text()).trim() === REPONSE_RELAIS;
@@ -591,7 +569,8 @@ async function listReservations(env) {
         nom, prenom, telephone, whatsapp, email,
         commune, commune_code_postal AS communeCodePostal, adresse, nombre_chats AS nombreChats,
         date_debut AS dateDebut, date_fin AS dateFin,
-        frequence, frequence_autre AS frequenceAutre, observations
+        frequence, frequence_autre AS frequenceAutre, observations,
+        service, deja_client AS dejaClient, urgent, solidaire, details
       FROM reservation_requests
       ORDER BY (status = ?) DESC, submitted_at DESC
       LIMIT ?

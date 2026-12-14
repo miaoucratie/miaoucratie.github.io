@@ -13,6 +13,9 @@ import {
   validateReservationPayload,
   validerDatesEnCours,
 } from "../shared/booking-utils.js";
+import "../shared/tarifs.js";
+
+const { TARIF_TRAITEMENT_EUR, estimerGarde, formatEuros } = globalThis.MiaouTarifs;
 
 
 const API_BASE = document
@@ -63,7 +66,6 @@ const state = {
 const form = document.getElementById("reservation-form");
 const feedback = document.getElementById("reservation-feedback");
 const successPanel = document.getElementById("success-panel");
-const newRequestButton = document.getElementById("new-request-button");
 const submitButton = document.getElementById("submit-button");
 const availabilityNote = document.getElementById("availability-note");
 const periodeRecap = document.getElementById("periode-recap");
@@ -77,8 +79,7 @@ const submitNote = document.getElementById("submit-note");
 const dateRangeError = document.getElementById("dateRange-error");
 const startedAtField = document.getElementById("started_at");
 const frequencyField = document.getElementById("frequence");
-const otherFrequencyWrapper = document.getElementById("autre-frequence-wrapper");
-const otherFrequencyInput = document.getElementById("autreFrequence");
+const nombreChatsField = document.getElementById("nombreChats");
 const communeInput = document.getElementById("commune");
 const communeCodeInput = document.getElementById("commune_code");
 const communeCodePostalInput = document.getElementById("commune_code_postal");
@@ -94,7 +95,6 @@ const antirobotMotif = document.getElementById("antirobot-motif");
 /* Anti-robot */
 const antirobot = { jeton: "", widget: null, indisponible: false };
 
-init();
 
 /** Événement de mesure */
 function mesurer(nom, parametres = {}) {
@@ -103,13 +103,11 @@ function mesurer(nom, parametres = {}) {
   }
 }
 
-const ETAPES = ["coordonnees", "garde", "observations"];
 const etapesCommencees = new Set();
 
 /* Suivi des étapes */
 function mesurerEtape(field) {
-  const carte = field.closest(".step-card");
-  const etape = ETAPES[[...form.querySelectorAll(".step-card")].indexOf(carte)];
+  const etape = field.closest(".step-card")?.dataset.etape;
 
   if (!etape || etapesCommencees.has(etape)) {
     return;
@@ -129,22 +127,21 @@ function init() {
 
   initDynamicFields();
   initDatePickers();
+  initService();
   restoreDraft();
   attachFieldListeners();
   loadUnavailableRanges();
   initAntirobot();
 
-  newRequestButton?.addEventListener("click", resetForNewRequest);
 
   submitButton.disabled = !submitNote.hidden;
   form.setAttribute("data-actif", "");
 }
 
 function initDynamicFields() {
-  toggleOtherFrequency(frequencyField.value);
   frequencyField.addEventListener("change", () => {
-    toggleOtherFrequency(frequencyField.value);
     clearFieldError("frequence");
+    afficherPrix();
     saveDraft();
   });
 
@@ -152,15 +149,111 @@ function initDynamicFields() {
   initAdresseAutocomplete();
 }
 
-function toggleOtherFrequency(value) {
-  const shouldShow = value === "autre";
-  otherFrequencyWrapper.hidden = !shouldShow;
-  otherFrequencyInput.required = shouldShow;
+/* Services */
+const TITRES = {
+  garde: { carte: "Détails de la garde", service: "Réserver une garde", objet: "pour vos chats" },
+  visite: { carte: "Détails de la visite", service: "Réserver une visite", objet: "pour vos chats" },
+  bilan: { carte: "Votre bilan", service: "Réserver un bilan", objet: "pour votre chat" },
+};
 
-  if (!shouldShow) {
-    otherFrequencyInput.value = "";
-    clearFieldError("autreFrequence");
+const champsService = () => [...form.querySelectorAll('input[name="service"]')];
+const serviceChoisi = () => champsService().find((c) => c.checked)?.value || "garde";
+
+/* Service du lien */
+const serviceDuLien = () => {
+  const service = new URLSearchParams(window.location.search).get("service");
+  return TITRES[service] ? service : "";
+};
+
+function cocherService(service) {
+  const choix = champsService().find((champ) => champ.value === service);
+  if (choix) {
+    choix.checked = true;
   }
+}
+
+function initService() {
+  cocherService(serviceDuLien());
+
+  champsService().forEach((champ) => champ.addEventListener("change", () => {
+    appliquerService();
+    saveDraft();
+  }));
+  form.querySelector("#deja_client").addEventListener("change", () => {
+    appliquerClient();
+    saveDraft();
+  });
+  form.querySelector('[name="solidaire"]').addEventListener("change", () => {
+    afficherPrix();
+    saveDraft();
+  });
+  nombreChatsField.addEventListener("input", afficherPrix);
+
+  appliquerService();
+}
+
+/* Affichage du service */
+function appliquerService() {
+  const service = serviceChoisi();
+  const choisi = champsService().find((c) => c.checked);
+  const racine = document.body;
+
+  racine.dataset.service = service;
+  if (service === "garde") {
+    racine.style.removeProperty("--service");
+    racine.style.removeProperty("--service-clair");
+  } else {
+    const style = getComputedStyle(choisi.closest(".service-option"));
+    racine.style.setProperty("--service", style.getPropertyValue("--option"));
+    racine.style.setProperty("--service-clair", style.getPropertyValue("--option-fond"));
+  }
+
+  document.querySelectorAll("[data-pour]").forEach((element) => {
+    element.hidden = !element.dataset.pour.split(" ").includes(service);
+  });
+
+  document.getElementById("titre-service").textContent = TITRES[service].service;
+  document.getElementById("titre-objet").textContent = TITRES[service].objet;
+  document.getElementById("step-1-title").textContent = TITRES[service].carte;
+
+  const garde = service === "garde";
+  document.getElementById("carte-observations").hidden = !garde;
+
+  nombreChatsField.required = service !== "bilan";
+  frequencyField.required = garde;
+  startDateInput.required = garde;
+  endDateInput.required = garde;
+
+  appliquerClient();
+  numeroter();
+  clearAllErrors();
+  if (!garde) {
+    setSubmitBlocked(false);
+    periodeRecap.hidden = true;
+    relaisBloc.hidden = true;
+  } else {
+    validateDatesLive();
+  }
+  afficherPrix();
+}
+
+/* Déjà client */
+function appliquerClient() {
+  const client = form.querySelector("#deja_client").checked;
+  document.getElementById("coordonnees-details").hidden = client;
+  communeInput.required = serviceChoisi() === "garde" && !client;
+  document.getElementById("observations-label").textContent = client
+    ? "Ce qui a changé"
+    : "Ses habitudes, ses manies, ce qu'il faut savoir";
+}
+
+/* Numéros des cartes */
+function numeroter() {
+  let rang = 0;
+  form.querySelectorAll(".step-card[data-etape]:not([hidden])").forEach((carte) => {
+    rang += 1;
+    carte.querySelector("[data-numero]").textContent = String(rang);
+  });
 }
 
 function initDatePickers() {
@@ -605,6 +698,11 @@ function applyUnavailableRangesToPickers() {
 
 function markUnavailableDay(dayElement, date) {
   const iso = isoFromLocalDate(date);
+  const debut = getDateFieldValue("dateDebut", "date_debut");
+  const fin = getDateFieldValue("dateFin", "date_fin");
+
+  dayElement.classList.toggle("jour-periode", Boolean(debut && fin && iso > debut && iso < fin));
+
   const indisponible = state.unavailableRanges.some(
     (range) => iso >= range.startDate && iso <= range.endDate
   );
@@ -673,7 +771,9 @@ function toFieldKey(fieldName) {
     adresse: "adresse",
     nombre_chats: "nombreChats",
     frequence: "frequence",
-    frequence_autre: "autreFrequence",
+    traitement: "traitement",
+    creneaux: "creneaux",
+    preoccupation: "preoccupation",
     date_debut: "dateDebut",
     date_fin: "dateFin",
     observations: "observations",
@@ -736,19 +836,27 @@ function getDateFieldValue(fieldId, fieldName) {
 
 function getFormPayload() {
   const formData = new FormData(form);
+  const client = Boolean(formData.get("deja_client"));
+  const coordonnees = (nom) => (client ? "" : formData.get(nom));
   return {
     nom: formData.get("nom"),
     prenom: formData.get("prenom"),
-    telephone: formData.get("telephone"),
-    whatsapp: formData.get("whatsapp"),
-    email: formData.get("email"),
-    commune: formData.get("commune"),
-    commune_code: formData.get("commune_code"),
-    commune_code_postal: formData.get("commune_code_postal"),
-    adresse: formData.get("adresse"),
+    telephone: coordonnees("telephone"),
+    whatsapp: coordonnees("whatsapp"),
+    email: coordonnees("email"),
+    commune: coordonnees("commune"),
+    commune_code: coordonnees("commune_code"),
+    commune_code_postal: coordonnees("commune_code_postal"),
+    adresse: coordonnees("adresse"),
     nombre_chats: formData.get("nombre_chats"),
     frequence: formData.get("frequence"),
-    frequence_autre: formData.get("frequence_autre"),
+    service: formData.get("service"),
+    deja_client: formData.get("deja_client"),
+    solidaire: formData.get("solidaire"),
+    urgent: formData.get("service") === "garde" ? "" : formData.get("urgent"),
+    traitement: formData.get("traitement"),
+    creneaux: formData.get("creneaux"),
+    preoccupation: formData.get("preoccupation"),
     date_debut: getDateFieldValue("dateDebut", "date_debut"),
     date_fin: getDateFieldValue("dateFin", "date_fin"),
     observations: formData.get("observations"),
@@ -758,6 +866,7 @@ function getFormPayload() {
 }
 
 function validateDatesLive() {
+  applyUnavailableRangesToPickers();
   clearFieldError("dateDebut");
   clearFieldError("dateFin");
   clearFieldError("dateRange");
@@ -775,6 +884,106 @@ function validateDatesLive() {
   return renderAvailability(start, end);
 }
 
+/* Estimation du coût */
+const euros = (montant) => formatEuros(montant).replace(",00", "").replace(" ", "\u00a0");
+
+function remplirLigne(ligne, libelle, montant) {
+  const nom = document.createElement("span");
+  const valeur = document.createElement("span");
+
+  nom.textContent = libelle;
+  valeur.textContent = montant;
+  ligne.replaceChildren(nom, valeur);
+  return ligne;
+}
+
+function ajouterLigne(conteneur, libelle, montant, remise = false) {
+  const ligne = document.createElement("p");
+
+  ligne.className = remise ? "prix__ligne prix__ligne--remise" : "prix__ligne";
+  conteneur.append(remplirLigne(ligne, libelle, montant));
+}
+
+function afficherPrix() {
+  const service = serviceChoisi();
+
+  document.getElementById("prix-lignes").replaceChildren();
+  document.getElementById("prix-total").hidden = false;
+  document.getElementById("prix").hidden = service === "bilan";
+
+  if (service === "visite") {
+    afficherTarifTraitement();
+  } else if (service === "garde") {
+    afficherEstimationGarde();
+  }
+}
+
+function afficherTarifTraitement() {
+  document.getElementById("prix-titre").textContent = "Tarif";
+  document.getElementById("prix-total").textContent = `${euros(TARIF_TRAITEMENT_EUR.passage)} par chat et par passage`;
+  document.getElementById("prix-note").textContent = `${euros(TARIF_TRAITEMENT_EUR.ferie)} les jours fériés. Déplacement inclus.`;
+}
+
+/* Période saisie */
+function periodeSaisie() {
+  const debut = getDateFieldValue("dateDebut", "date_debut");
+  const fin = getDateFieldValue("dateFin", "date_fin");
+
+  if (!isIsoDate(debut) || !isIsoDate(fin) || fin < debut) {
+    return null;
+  }
+
+  const segments = state.availabilityLoaded
+    ? availableSegments(debut, fin, state.unavailableRanges)
+    : [{ startDate: debut, endDate: fin }];
+
+  return { debut, fin, segments };
+}
+
+function afficherEstimationGarde() {
+  const lignes = document.getElementById("prix-lignes");
+  const total = document.getElementById("prix-total");
+  const note = document.getElementById("prix-note");
+  const chats = Number.parseInt(nombreChatsField.value, 10);
+  const periode = periodeSaisie();
+  const segments = periode && chats >= 1 ? periode.segments : [];
+  const parametres = { chats, segments, visitesParJour: frequencyField.value.startsWith("2") ? 2 : 1 };
+  const estimation = estimerGarde({ ...parametres, solidaire: form.querySelector('[name="solidaire"]').checked });
+
+  document.getElementById("prix-titre").textContent = "Estimation du coût";
+  note.textContent = "D’éventuels frais kilométriques peuvent s’appliquer.";
+  document.getElementById("prix").hidden = !estimation;
+
+  if (!estimation) {
+    return;
+  }
+
+  if (estimation.surDevis) {
+    total.hidden = true;
+    note.textContent = "Au-delà de 5\u00a0chats, chaque garde est différente\u00a0: je vous propose un devis selon leurs besoins.";
+    return;
+  }
+
+  const sansSolidaire = estimerGarde({ ...parametres, solidaire: false });
+  const remiseSolidaire = estimation.remise - sansSolidaire.remise;
+  const visites = `${estimation.visites}\u00a0visite${estimation.visites > 1 ? "s" : ""}`;
+  const tarif = chats <= 2 ? "1-2\u00a0chats" : `${chats}\u00a0chats`;
+
+  ajouterLigne(lignes, `Tarif de base (${tarif}), ${visites}`, euros(estimation.base * estimation.visites));
+  if (sansSolidaire.remise > 0) {
+    ajouterLigne(lignes, "Remise séjour long", `−\u00a0${euros(sansSolidaire.remise)}`, true);
+  }
+  if (remiseSolidaire > 0) {
+    ajouterLigne(lignes, "Remise famille d’accueil ou adoptant", `−\u00a0${euros(remiseSolidaire)}`, true);
+  }
+  if (estimation.majoration > 0) {
+    ajouterLigne(lignes, "Majoration du 1er mai", `+\u00a0${euros(estimation.majoration)}`);
+  }
+
+  const partiel = compterJours(segments) < nombreDeJours(periode.debut, periode.fin);
+  remplirLigne(total, partiel ? "Total des jours que je peux assurer" : "Total séjour", euros(estimation.total));
+}
+
 /* Récapitulatif de la période choisie */
 
 /** Seuil du relais */
@@ -787,6 +996,17 @@ const MOIS = [
 
 /** Récapitulatif */
 function renderAvailability(start, end) {
+  if (serviceChoisi() !== "garde") {
+    return true;
+  }
+
+  const rendu = dessinerDisponibilite(start, end);
+  availabilityNote.hidden = !periodeRecap.hidden;
+  afficherPrix();
+  return rendu;
+}
+
+function dessinerDisponibilite(start, end) {
   if (!isIsoDate(start) || !isIsoDate(end) || end < start || !state.availabilityLoaded) {
     periodeRecap.hidden = true;
     relaisBloc.hidden = true;
@@ -808,6 +1028,8 @@ function renderAvailability(start, end) {
   periodeBornes.append(borne(start), borne(end));
 
   periodeLegende.hidden = joursCouverts === 0 || joursCouverts === joursTotal;
+  periodeBarre.hidden = joursCouverts === joursTotal;
+  periodeBornes.hidden = joursCouverts === joursTotal;
   periodeRecap.hidden = false;
 
   if (joursCouverts === joursTotal) {
@@ -1187,7 +1409,9 @@ function clearAllErrors() {
     "adresse",
     "nombreChats",
     "frequence",
-    "autreFrequence",
+    "traitement",
+    "creneaux",
+    "preoccupation",
     "dateDebut",
     "dateFin",
     "dateRange",
@@ -1237,7 +1461,9 @@ function focusFirstError(errors = {}) {
     "commune",
     "nombreChats",
     "frequence",
-    "autreFrequence",
+    "traitement",
+    "creneaux",
+    "preoccupation",
     "dateDebut",
     "dateFin",
     "dateRange",
@@ -1336,10 +1562,19 @@ function appliquerBrouillon(draft) {
   remplir(communeCodePostalInput, texte(draft.communeCodePostal));
   remplir(form.querySelector("#adresse"), texte(draft.adresse));
   remplir(form.querySelector("#nombreChats"), Number.isFinite(draft.nombreChats) ? String(draft.nombreChats) : "");
-  remplir(frequencyField, texte(draft.frequence));
-  toggleOtherFrequency(frequencyField.value);
-  remplir(otherFrequencyInput, texte(draft.autreFrequence));
+  if ([...frequencyField.options].some((option) => option.value === draft.frequence)) {
+    frequencyField.value = draft.frequence;
+  }
   remplir(form.querySelector("#observations"), texte(draft.observations));
+  remplir(form.querySelector("#traitement"), texte(draft.traitement));
+  remplir(form.querySelector("#creneaux"), texte(draft.creneaux));
+  remplir(form.querySelector("#preoccupation"), texte(draft.preoccupation));
+  form.querySelector("#deja_client").checked = draft.dejaClient === true;
+  form.querySelector('[name="solidaire"]').checked = draft.solidaire === true;
+  form.querySelector('[name="urgent"]').checked = draft.urgent === true;
+
+  cocherService(serviceDuLien() || draft.service);
+  appliquerService();
 
   if (Number.isSafeInteger(draft.startedAt) && draft.startedAt > 0) {
     startedAtField.value = String(draft.startedAt);
@@ -1362,29 +1597,6 @@ function appliquerBrouillon(draft) {
   }
 }
 
-
-function resetForNewRequest() {
-  successPanel.hidden = true;
-  form.hidden = false;
-  form.reset();
-  state.startPicker?.clear();
-  state.endPicker?.clear();
-  syncPickerIsoValue(state.startPicker, "");
-  syncPickerIsoValue(state.endPicker, "");
-  state.endPicker?.set("minDate", TODAY_ISO);
-  toggleOtherFrequency("");
-  clearAllErrors();
-  hideAlert();
-  masquerSecoursRefus();
-  startedAtField.value = String(Date.now());
-  communeCodeInput.value = "";
-  communeCodePostalInput.value = "";
-  sessionStorage.removeItem(DRAFT_KEY);
-  loadUnavailableRanges();
-  form.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
-
 function safeParseJson(value) {
   try {
     return JSON.parse(value);
@@ -1392,3 +1604,5 @@ function safeParseJson(value) {
     return null;
   }
 }
+
+init();

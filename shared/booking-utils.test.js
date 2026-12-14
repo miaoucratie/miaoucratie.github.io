@@ -258,6 +258,12 @@ describe('nettoyage de la demande', () => {
     assert.equal(s.observations.length, 1500);
   });
 
+  test('traitement : 1000 caractères au plus, créneaux : 300', () => {
+    const s = sanitizeReservationPayload({ traitement: 'a'.repeat(1100), creneaux: 'b'.repeat(400) });
+    assert.equal(s.traitement.length, 1000);
+    assert.equal(s.creneaux.length, 300);
+  });
+
   test('met l adresse en minuscules', () => {
     assert.equal(sanitizeReservationPayload(demandeValide).email, 'claire.essai@example.fr');
   });
@@ -348,6 +354,121 @@ describe('validation de la demande', () => {
 
   test('refuse le champ website rempli', () => {
     assert.ok(valider({ website: 'http://spam.example' }).errors.honeypot);
+  });
+});
+
+describe('services de la demande', () => {
+  const identite = {
+    nom: 'Essai',
+    prenom: 'Claire',
+    telephone: '06 39 98 12 34',
+    email: 'Claire.Essai@Example.FR',
+  };
+  const visite = { ...identite, service: 'visite', nombreChats: '1', traitement: 'Insuline matin et soir', creneaux: 'Vers 8 h' };
+  const bilan = { ...identite, service: 'bilan', preoccupation: 'Il griffe les meubles la nuit' };
+  const valider = (demande, indispo = []) => validateReservationPayload(demande, indispo, { now: '2030-01-01' });
+
+  test('sans service, la demande est une garde', () => {
+    assert.equal(sanitizeReservationPayload(demandeValide).service, 'garde');
+    assert.equal(sanitizeReservationPayload({ ...demandeValide, service: 'autre' }).service, 'garde');
+  });
+
+  test('reconnait les trois services', () => {
+    for (const service of ['garde', 'visite', 'bilan']) {
+      assert.equal(sanitizeReservationPayload({ service }).service, service);
+    }
+  });
+
+  test('les cases cochees se lisent sous leurs deux noms', () => {
+    const r = sanitizeReservationPayload({ deja_client: 'oui', solidaire: 'oui', urgent: true });
+    assert.equal(r.dejaClient, true);
+    assert.equal(r.solidaire, true);
+    assert.equal(r.urgent, true);
+    assert.equal(sanitizeReservationPayload({}).urgent, false);
+  });
+
+  test('une garde exige toujours ses dates et sa commune', () => {
+    const r = valider({ ...identite, service: 'garde', nombreChats: '1', frequence: '1 visite par jour' });
+    assert.ok(r.errors.dateDebut);
+    assert.ok(r.errors.dateFin);
+    assert.ok(r.errors.commune);
+  });
+
+  test('une visite complete passe sans dates, sans frequence et sans commune', () => {
+    const r = valider(visite);
+    assert.equal(r.isValid, true, `erreurs inattendues : ${JSON.stringify(r.errors)}`);
+  });
+
+  test('une visite exige le traitement, les creneaux et le nombre de chats', () => {
+    const r = valider({ ...identite, service: 'visite' });
+    assert.ok(r.errors.traitement);
+    assert.ok(r.errors.creneaux);
+    assert.ok(r.errors.nombreChats);
+    assert.equal(r.errors.dateDebut, undefined);
+    assert.equal(r.errors.frequence, undefined);
+    assert.equal(r.errors.commune, undefined);
+  });
+
+  test('un bilan complet passe sans chats, sans dates et sans commune', () => {
+    const r = valider(bilan);
+    assert.equal(r.isValid, true, `erreurs inattendues : ${JSON.stringify(r.errors)}`);
+  });
+
+  test('un bilan exige ce qui preoccupe', () => {
+    const r = valider({ ...identite, service: 'bilan' });
+    assert.ok(r.errors.preoccupation);
+    assert.equal(r.errors.nombreChats, undefined);
+  });
+
+  test('les indisponibilites ne bloquent ni la visite ni le bilan', () => {
+    const indispo = [{ startDate: '2000-01-01', endDate: '2099-12-31' }];
+    assert.equal(valider(visite, indispo).isValid, true);
+    assert.equal(valider(bilan, indispo).isValid, true);
+  });
+
+  test('l identite reste obligatoire pour chaque service', () => {
+    for (const service of ['visite', 'bilan']) {
+      const r = valider({ service });
+      assert.ok(r.errors.nom && r.errors.prenom && r.errors.telephone && r.errors.email, service);
+    }
+  });
+});
+
+describe('client deja connu', () => {
+  const sansCoordonnees = { ...demandeValide, telephone: '', email: '', commune: '', adresse: '', whatsapp: '' };
+  const valider = (modif = {}) =>
+    validateReservationPayload({ ...sansCoordonnees, ...modif }, [], { now: '2030-01-01' });
+
+  test('sans la case, telephone, e-mail et commune restent exiges', () => {
+    const r = valider();
+    assert.ok(r.errors.telephone && r.errors.email && r.errors.commune);
+  });
+
+  test('avec la case, une garde passe sans telephone, e-mail ni commune', () => {
+    const r = valider({ dejaClient: true });
+    assert.equal(r.isValid, true, `erreurs inattendues : ${JSON.stringify(r.errors)}`);
+  });
+
+  test('la case se lit aussi sous le nom du formulaire', () => {
+    assert.equal(valider({ deja_client: 'oui' }).isValid, true);
+  });
+
+  test('un client doit toujours donner son nom et son prenom', () => {
+    const r = valider({ dejaClient: true, nom: '', prenom: '' });
+    assert.ok(r.errors.nom && r.errors.prenom);
+  });
+
+  test('un client garde ses dates et son nombre de chats a remplir', () => {
+    const r = valider({ dejaClient: true, dateDebut: '', nombreChats: '' });
+    assert.ok(r.errors.dateDebut && r.errors.nombreChats);
+  });
+
+  test('une visite et un bilan passent sans coordonnees pour un client', () => {
+    const identite = { nom: 'Essai', prenom: 'Claire', dejaClient: true };
+    const visite = { ...identite, service: 'visite', nombreChats: '1', traitement: 'Insuline', creneaux: 'Vers 8 h' };
+    const bilan = { ...identite, service: 'bilan', preoccupation: 'Il griffe la nuit' };
+    assert.equal(validateReservationPayload(visite, [], { now: '2030-01-01' }).isValid, true);
+    assert.equal(validateReservationPayload(bilan, [], { now: '2030-01-01' }).isValid, true);
   });
 });
 
@@ -567,5 +688,25 @@ describe('lien WhatsApp', () => {
       ['06 39 98 56 78', '33639985678'], ['07.39.98.56.78', '33739985678'], ['0639985678', '33639985678'],
       ['+33 6 39 98 56 78', '33639985678'], ['0033 6 39 98 56 78', '33639985678'], ['33639985678', '33639985678'],
     ]) assert.equal(lienWhatsapp(saisi), `https://wa.me/${attendu}`, saisi);
+  });
+});
+
+describe('dates gardées d’un autre service', () => {
+  const identite = { nom: 'Essai', prenom: 'Claire', dejaClient: true, date_debut: '2030-03-10', date_fin: '2030-03-02' };
+  const cas = [
+    ['visite', { nombreChats: '1', traitement: 'Insuline', creneaux: 'Vers 8 h' }],
+    ['bilan', { preoccupation: 'Il griffe' }],
+  ];
+
+  for (const [service, champs] of cas) {
+    test(`${service} : des dates à l'envers, masquées, ne bloquent rien`, () => {
+      const { errors } = validateReservationPayload({ ...identite, ...champs, service }, [], { now: '2030-01-01' });
+      assert.deepEqual(errors, {});
+    });
+  }
+
+  test('garde : les mêmes dates restent refusées', () => {
+    const { errors } = validateReservationPayload({ ...identite, service: 'garde', nombreChats: '1', frequence: '1 visite par jour' }, [], { now: '2030-01-01' });
+    assert.ok(errors.dateFin);
   });
 });

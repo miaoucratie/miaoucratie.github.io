@@ -700,6 +700,7 @@ describe('liste des demandes', () => {
       commune: 'Domagné (35113)', communeCodePostal: '35113', adresse: '1 rue de l\'Exemple', nombreChats: 2,
       dateDebut: '2099-06-01', dateFin: '2099-06-10', frequence: 'autre', frequenceAutre: '2 visites le samedi',
       observations: 'Deux chats\ntrès câlins',
+      service: 'garde', dejaClient: 0, urgent: 0, solidaire: 0, details: '',
       joursCouverts: [{ startDate: '2099-06-01', endDate: '2099-06-10' }],
     }]);
   });
@@ -1278,5 +1279,136 @@ describe('adresses IPv6', () => {
       });
       assert.equal(reponse.status, statut, ip);
     }
+  });
+});
+
+describe('trois services', () => {
+  const RELAIS = 'https://relais.test/abc';
+
+  const demandes = {
+    garde: {},
+    visite: { service: 'visite', traitement: 'Comprimé du soir', creneaux: 'Mercredi ou le soir', urgent: true },
+    bilan: { service: 'bilan', preoccupation: 'Il évite la litière' },
+  };
+
+  async function envoyer(corps) {
+    const environnement = env({ MAKE_WEBHOOK_URL: RELAIS, MAKE_WEBHOOK_SECRET: 'secret-de-test' });
+    const relais = [];
+    const simulation = async (url, options) => {
+      if (url === SITEVERIFY) return Response.json(siteverifySimule(JSON.parse(options.body)));
+      relais.push(JSON.parse(options.body));
+      return new Response('relayee');
+    };
+    const reponse = await avecReseau(simulation, () => appeler('/public/reservations', {
+      methode: 'POST', corps: demandeValide(corps), environnement,
+    }));
+    return { reponse, environnement, relais: relais[0], ligne: demandesEnBase(environnement)[0] };
+  }
+
+  const colonnes = (ligne, ...noms) => noms.map((nom) => ligne[nom]);
+
+  test('garde sans service annoncé', async () => {
+    const { reponse, ligne, relais } = await envoyer({});
+    assert.equal(reponse.status, 200);
+    assert.deepEqual(colonnes(ligne, 'service', 'deja_client', 'urgent', 'solidaire', 'details'), ['garde', 0, 0, 0, '']);
+    assert.deepEqual(
+      colonnes(relais, 'commune', 'nombre_chats', 'date_debut', 'date_fin', 'frequence', 'service_libelle'),
+      ['Domagné', 2, '2099-06-01', '2099-06-10', '1 visite par jour', 'Garde à domicile'],
+    );
+    assert.equal(relais.objet, 'Nouvelle demande de garde – Marie Essai – 01/06/2099 au 10/06/2099');
+    assert.equal(relais.resume, 'Marie Essai, Domagné, du 01/06/2099 au 10/06/2099');
+  });
+
+  test('visite sans dates ni commune', async () => {
+    const { reponse, ligne, relais } = await envoyer({
+      ...demandes.visite, commune: '', solidaire: true, observations: 'champ caché',
+    });
+    assert.equal(reponse.status, 200);
+    assert.deepEqual(
+      colonnes(ligne, 'service', 'nombre_chats', 'date_debut', 'date_fin', 'frequence', 'urgent', 'solidaire', 'observations'),
+      ['visite', 2, '', '', '', 1, 0, ''],
+    );
+    assert.equal(ligne.details, 'Traitement : Comprimé du soir\n\nJours et heures : Mercredi ou le soir');
+    assert.equal(relais.objet, 'URGENT – Nouvelle demande de visite traitement – Marie Essai');
+    assert.equal(relais.resume, 'Marie Essai');
+    assert.deepEqual([relais.urgent, relais.deja_client, relais.frequence], [true, false, '']);
+    assert.ok(relais.brief.includes('Traitement : Comprimé du soir'));
+    assert.ok(relais.carte.includes('>Chats<') && !relais.carte.includes('>Visites<') && !relais.carte.includes('m-dates'));
+  });
+
+  test('bilan sans dates ni chats', async () => {
+    const { reponse, ligne, relais } = await envoyer({ ...demandes.bilan, urgent: false });
+    assert.equal(reponse.status, 200);
+    assert.deepEqual(colonnes(ligne, 'service', 'nombre_chats', 'date_debut', 'urgent'), ['bilan', 0, '', 0]);
+    assert.equal(ligne.details, 'Préoccupation : Il évite la litière');
+    assert.equal(relais.nombre_chats, '');
+    assert.ok(!relais.carte.includes('>Chats<'));
+    assert.equal(relais.objet, 'Nouvelle demande de bilan comportemental – Marie Essai');
+  });
+
+  for (const [service, champs] of Object.entries(demandes)) {
+    test(`${service}, client connu sans téléphone ni e-mail`, async () => {
+      const { reponse, ligne, relais } = await envoyer({
+        ...champs, dejaClient: true, telephone: '', email: '', commune: '',
+      });
+      assert.equal(reponse.status, 200);
+      assert.deepEqual(colonnes(ligne, 'deja_client', 'telephone', 'email', 'status'), [1, '', '', 'relayee']);
+      assert.ok(relais.carte.includes('Déjà client'));
+      for (const absent of ['tel:', 'mailto:', 'Non renseigné', '>Commune<', '>Adresse<']) {
+        assert.ok(!relais.carte.includes(absent), absent);
+      }
+    });
+
+    test(`${service}, champ annexe rempli`, async () => {
+      const { reponse, environnement, relais } = await envoyer({ ...champs, website: 'http://spam.example' });
+      assert.equal(reponse.status, 400);
+      assert.equal(demandesEnBase(environnement).length, 0);
+      assert.equal(relais, undefined);
+    });
+  }
+
+  test('service inconnu', async () => {
+    for (const service of ['toilettage', 'Garde', 7, ['visite']]) {
+      const { reponse, environnement, relais } = await envoyer({ service });
+      assert.equal(reponse.status, 400, String(service));
+      assert.ok((await reponse.json()).errors.service, String(service));
+      assert.equal(demandesEnBase(environnement).length, 0, String(service));
+      assert.equal(relais, undefined);
+    }
+  });
+
+  test('textes au plus long', async () => {
+    for (const champs of [
+      { service: 'visite', traitement: 'x'.repeat(1000), creneaux: 'y'.repeat(300), adresse: 'a'.repeat(200) },
+      { service: 'bilan', preoccupation: '🐈'.repeat(750), adresse: 'a'.repeat(200) },
+      { observations: 'z'.repeat(1500), adresse: 'a'.repeat(200) },
+    ]) {
+      const { reponse, relais } = await envoyer(champs);
+      assert.equal(reponse.status, 200);
+      assert.ok(relais.brief.length <= 2000, String(relais.brief.length));
+      assert.ok(!relais.brief.includes('…'), 'texte coupé');
+      assert.ok(relais.brief.isWellFormed());
+      assert.ok(relais.brief.includes('Demande reçue le : '));
+    }
+  });
+
+  test('saisie échappée dans la carte', async () => {
+    const { relais } = await envoyer({
+      nom: '<img src=x>', adresse: '"><script>', observations: '<b>a</b>\nb',
+    });
+    assert.ok(!/<img|<script|<b>/.test(relais.carte));
+    assert.ok(relais.carte.includes('&lt;b&gt;a&lt;/b&gt;<br>b'));
+  });
+
+  test('liste d’administration', async () => {
+    const { environnement } = await envoyer(demandes.visite);
+    const reponse = await appeler('/admin/reservations', {
+      environnement, entetes: { Authorization: `Bearer ${await jetonValide(environnement)}` },
+    });
+    const [demande] = (await reponse.json()).demandes;
+    assert.deepEqual(
+      colonnes(demande, 'service', 'dejaClient', 'urgent', 'dateDebut', 'joursCouverts'),
+      ['visite', 0, 1, '', []],
+    );
   });
 });
