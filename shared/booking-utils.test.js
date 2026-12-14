@@ -690,3 +690,23 @@ describe('lien WhatsApp', () => {
     ]) assert.equal(lienWhatsapp(saisi), `https://wa.me/${attendu}`, saisi);
   });
 });
+
+describe('dates gardées d’un autre service', () => {
+  const identite = { nom: 'Essai', prenom: 'Claire', dejaClient: true, date_debut: '2030-03-10', date_fin: '2030-03-02' };
+  const cas = [
+    ['visite', { nombreChats: '1', traitement: 'Insuline', creneaux: 'Vers 8 h' }],
+    ['bilan', { preoccupation: 'Il griffe' }],
+  ];
+
+  for (const [service, champs] of cas) {
+    test(`${service} : des dates à l'envers, masquées, ne bloquent rien`, () => {
+      const { errors } = validateReservationPayload({ ...identite, ...champs, service }, [], { now: '2030-01-01' });
+      assert.deepEqual(errors, {});
+    });
+  }
+
+  test('garde : les mêmes dates restent refusées', () => {
+    const { errors } = validateReservationPayload({ ...identite, service: 'garde', nombreChats: '1', frequence: '1 visite par jour' }, [], { now: '2030-01-01' });
+    assert.ok(errors.dateFin);
+  });
+});

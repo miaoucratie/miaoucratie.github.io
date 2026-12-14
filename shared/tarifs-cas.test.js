@@ -1,6 +1,7 @@
 /** Table de cas des tarifs */
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import './tarifs.js';
 
 const { estimerSejour, estimerGarde } = globalThis.MiaouTarifs;
@@ -175,4 +176,14 @@ describe('hors été et 1er mai, même prix que le simulateur', () => {
       }
     }
   }
+});
+
+describe('visite traitement', () => {
+  const { TARIF_TRAITEMENT_EUR } = globalThis.MiaouTarifs;
+  const page = readFileSync(new URL('../visite-traitement.html', import.meta.url), 'utf8').replaceAll('&nbsp;', ' ');
+
+  test('la page publie le prix du passage et du jour férié que le formulaire affiche', () => {
+    assert.match(page, new RegExp(`<strong>${TARIF_TRAITEMENT_EUR.passage} €</strong> par chat`));
+    assert.match(page, new RegExp(`${TARIF_TRAITEMENT_EUR.ferie.toFixed(2).replace('.', ',')} € les jours fériés`));
+  });
 });

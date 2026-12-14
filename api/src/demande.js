@@ -81,6 +81,8 @@ function objetEmail(demande) {
   ].filter(Boolean).join(" – ");
 }
 
+const numeroAppel = (telephone) => telephone.replace(/[^0-9+]/g, "");
+
 // Carte de l'e-mail
 const echapper = (valeur) => String(valeur)
   .replace(/&/g, "&amp;")
@@ -116,11 +118,10 @@ function lignesDemande(demande) {
 }
 
 function lignesContact(demande) {
-  const chiffres = demande.telephone.replace(/[^0-9+]/g, "");
   const lien = "color:#1E1812;text-decoration:none;";
 
   return [
-    demande.telephone && ligne("Téléphone", `<a href="tel:${chiffres}" style="${lien}">${echapper(demande.telephone)}</a>`),
+    demande.telephone && ligne("Téléphone", `<a href="tel:${numeroAppel(demande.telephone)}" style="${lien}">${echapper(demande.telephone)}</a>`),
     (demande.whatsapp || !demande.deja_client) && ligne("WhatsApp", echapper(demande.whatsapp || "Non renseigné")),
     demande.email && ligne("E-mail", `<a href="mailto:${echapper(demande.email)}" style="${lien}">${echapper(demande.email)}</a>`),
   ].filter(Boolean);
@@ -130,7 +131,7 @@ function boutons(demande) {
   const commun = "display:inline-block;border-radius:999px;font-size:15px;line-height:20px;font-weight:bold;text-decoration:none;white-space:nowrap;";
   const sujet = encodeURIComponent(`Votre demande de ${OBJETS[demande.service]} Miaoucratie`);
   const liste = [
-    demande.telephone && `<a href="tel:${demande.telephone.replace(/[^0-9+]/g, "")}" style="${commun}margin:0 10px 10px 0;padding:12px 22px;background-color:#A8472A;color:#FFFFFF;">Appeler ${echapper(demande.prenom)}</a>`,
+    demande.telephone && `<a href="tel:${numeroAppel(demande.telephone)}" style="${commun}margin:0 10px 10px 0;padding:12px 22px;background-color:#A8472A;color:#FFFFFF;">Appeler ${echapper(demande.prenom)}</a>`,
     demande.email && `<a href="mailto:${echapper(demande.email)}?subject=${sujet}" style="${commun}margin:0 0 10px 0;padding:10px 20px;border:2px solid #A8472A;color:#A8472A;">Répondre par e-mail</a>`,
   ].filter(Boolean);
 

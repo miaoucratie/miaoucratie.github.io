@@ -4,7 +4,14 @@ export const FREQUENCE_OPTIONS = Object.freeze([
   "autre",
 ]);
 
-export const SERVICES = Object.freeze(["garde", "visite", "bilan"]);
+/* Noms des services */
+export const SERVICE_LIBELLES = Object.freeze({
+  garde: "Garde à domicile",
+  visite: "Visite traitement",
+  bilan: "Bilan comportemental",
+});
+
+export const SERVICES = Object.freeze(Object.keys(SERVICE_LIBELLES));
 
 /* Case cochée */
 const coche = (valeur) => valeur === true || ["oui", "on", "true"].includes(String(valeur ?? "").toLowerCase());
@@ -312,10 +319,91 @@ export function validerDatesEnCours(dateDebut = "", dateFin = "", options = {}) 
   return { isValid: Object.keys(errors).length === 0, errors };
 }
 
-export function validateReservationPayload(payload = {}, unavailableRanges = [], options = {}) {
+const numeroTropCourt = (numero) => numero.replace(/[^\d+]/g, "").length < 10;
+
+/* Coordonnées d'un nouveau */
+function erreursCoordonnees({ telephone, email }) {
   const errors = {};
+
+  if (!telephone) {
+    errors.telephone = "Merci de renseigner votre téléphone de contact.";
+  } else if (numeroTropCourt(telephone)) {
+    errors.telephone = "Merci de renseigner un numéro de téléphone valide.";
+  }
+
+  if (!email) {
+    errors.email = "Merci de renseigner votre e-mail de contact.";
+  } else if (!EMAIL_REGEX.test(email)) {
+    errors.email = "Merci de renseigner une adresse e-mail valide.";
+  }
+
+  return errors;
+}
+
+/* Contrôle d'une garde */
+function erreursGarde(demande, { unavailableRanges, minDate }) {
+  const errors = {};
+  const { dateDebut, dateFin, frequence } = demande;
+  const dates = isIsoDate(dateDebut) && isIsoDate(dateFin);
+
+  if (!demande.dejaClient && !demande.commune) {
+    errors.commune = "Merci de renseigner votre commune.";
+  }
+
+  if (!isIsoDate(dateDebut)) {
+    errors.dateDebut = MESSAGES_DATES.debutInvalide;
+  } else if (dateDebut < minDate) {
+    errors.dateDebut = MESSAGES_DATES.debutPassee;
+  }
+
+  if (!isIsoDate(dateFin)) {
+    errors.dateFin = MESSAGES_DATES.finInvalide;
+  } else if (dates && dateFin < dateDebut) {
+    errors.dateFin = MESSAGES_DATES.finAvantDebut;
+  }
+
+  if (!FREQUENCE_OPTIONS.includes(frequence)) {
+    errors.frequence = "Merci de sélectionner une fréquence de visites.";
+  }
+
+  if (frequence === "autre" && !demande.autreFrequence) {
+    errors.autreFrequence = "Merci de préciser votre besoin complémentaire.";
+  }
+
+  if (dates && dateFin >= dateDebut && availableSegments(dateDebut, dateFin, unavailableRanges).length === 0) {
+    errors.dateRange = "Je ne prends pas de réservation sur ces dates.";
+  }
+
+  return errors;
+}
+
+/* Contrôle d'une visite */
+function erreursVisite({ traitement, creneaux }) {
+  const errors = {};
+
+  if (!traitement) {
+    errors.traitement = "Merci de décrire le traitement et ce qui coince.";
+  }
+  if (!creneaux) {
+    errors.creneaux = "Merci d’indiquer les jours et heures qui vous arrangent.";
+  }
+
+  return errors;
+}
+
+/* Contrôle d'un bilan */
+function erreursBilan({ preoccupation }) {
+  return preoccupation ? {} : { preoccupation: "Merci de dire ce qui vous préoccupe." };
+}
+
+const ERREURS_SERVICE = Object.freeze({ garde: erreursGarde, visite: erreursVisite, bilan: erreursBilan });
+
+export function validateReservationPayload(payload = {}, unavailableRanges = [], options = {}) {
   const sanitized = sanitizeReservationPayload(payload);
-  const minDate = dateMinimale(options);
+  const errors = {
+    ...(sanitized.dejaClient ? {} : erreursCoordonnees(sanitized)),
+    ...ERREURS_SERVICE[sanitized.service](sanitized, { unavailableRanges, minDate: dateMinimale(options) }),
+  };
 
   if (!sanitized.nom) {
     errors.nom = "Merci de renseigner votre nom.";
@@ -325,77 +413,12 @@ export function validateReservationPayload(payload = {}, unavailableRanges = [],
     errors.prenom = "Merci de renseigner votre prénom.";
   }
 
-  const client = sanitized.dejaClient;
-
-  if (!client && !sanitized.telephone) {
-    errors.telephone = "Merci de renseigner votre téléphone de contact.";
-  } else if (!client && sanitized.telephone.replace(/[^\d+]/g, "").length < 10) {
-    errors.telephone = "Merci de renseigner un numéro de téléphone valide.";
-  }
-
-  if (sanitized.whatsapp && sanitized.whatsapp.replace(/[^\d+]/g, "").length < 10) {
+  if (sanitized.whatsapp && numeroTropCourt(sanitized.whatsapp)) {
     errors.whatsapp = "Merci de renseigner un numéro WhatsApp valide ou de laisser ce champ vide.";
-  }
-
-  if (!client && !sanitized.email) {
-    errors.email = "Merci de renseigner votre e-mail de contact.";
-  } else if (!client && !EMAIL_REGEX.test(sanitized.email)) {
-    errors.email = "Merci de renseigner une adresse e-mail valide.";
-  }
-
-  const garde = sanitized.service === "garde";
-
-  if (garde && !client && !sanitized.commune) {
-    errors.commune = "Merci de renseigner votre commune.";
   }
 
   if (sanitized.service !== "bilan" && (!Number.isInteger(sanitized.nombreChats) || sanitized.nombreChats < 1)) {
     errors.nombreChats = "Merci d’indiquer un nombre de chats valide (minimum 1).";
-  }
-
-  if (sanitized.service === "visite") {
-    if (!sanitized.traitement) {
-      errors.traitement = "Merci de décrire le traitement et ce qui coince.";
-    }
-    if (!sanitized.creneaux) {
-      errors.creneaux = "Merci d’indiquer les jours et heures qui vous arrangent.";
-    }
-  }
-
-  if (sanitized.service === "bilan" && !sanitized.preoccupation) {
-    errors.preoccupation = "Merci de dire ce qui vous préoccupe.";
-  }
-
-  if (garde && !isIsoDate(sanitized.dateDebut)) {
-    errors.dateDebut = MESSAGES_DATES.debutInvalide;
-  } else if (garde && sanitized.dateDebut < minDate) {
-    errors.dateDebut = MESSAGES_DATES.debutPassee;
-  }
-
-  if (garde && !isIsoDate(sanitized.dateFin)) {
-    errors.dateFin = MESSAGES_DATES.finInvalide;
-  }
-
-  if (isIsoDate(sanitized.dateDebut) && isIsoDate(sanitized.dateFin) && sanitized.dateFin < sanitized.dateDebut) {
-    errors.dateFin = MESSAGES_DATES.finAvantDebut;
-  }
-
-  if (garde && !FREQUENCE_OPTIONS.includes(sanitized.frequence)) {
-    errors.frequence = "Merci de sélectionner une fréquence de visites.";
-  }
-
-  if (garde && sanitized.frequence === "autre" && !sanitized.autreFrequence) {
-    errors.autreFrequence = "Merci de préciser votre besoin complémentaire.";
-  }
-
-  if (
-    garde &&
-    isIsoDate(sanitized.dateDebut) &&
-    isIsoDate(sanitized.dateFin) &&
-    sanitized.dateFin >= sanitized.dateDebut &&
-    availableSegments(sanitized.dateDebut, sanitized.dateFin, unavailableRanges).length === 0
-  ) {
-    errors.dateRange = "Je ne prends pas de réservation sur ces dates.";
   }
 
   if (sanitized.honeypot) {
@@ -495,10 +518,3 @@ export function lienWhatsapp(numero = "") {
   if (/^0[1-9]\d{8}$/.test(chiffres)) chiffres = `33${chiffres.slice(1)}`;
   return `https://wa.me/${chiffres}`;
 }
-
-/* Noms des services */
-export const SERVICE_LIBELLES = Object.freeze({
-  garde: "Garde à domicile",
-  visite: "Visite traitement",
-  bilan: "Bilan comportemental",
-});

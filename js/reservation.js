@@ -15,7 +15,7 @@ import {
 } from "../shared/booking-utils.js";
 import "../shared/tarifs.js";
 
-const { estimerGarde } = globalThis.MiaouTarifs;
+const { TARIF_TRAITEMENT_EUR, estimerGarde, formatEuros } = globalThis.MiaouTarifs;
 
 
 const API_BASE = document
@@ -66,7 +66,6 @@ const state = {
 const form = document.getElementById("reservation-form");
 const feedback = document.getElementById("reservation-feedback");
 const successPanel = document.getElementById("success-panel");
-const newRequestButton = document.getElementById("new-request-button");
 const submitButton = document.getElementById("submit-button");
 const availabilityNote = document.getElementById("availability-note");
 const periodeRecap = document.getElementById("periode-recap");
@@ -134,7 +133,6 @@ function init() {
   loadUnavailableRanges();
   initAntirobot();
 
-  newRequestButton?.addEventListener("click", resetForNewRequest);
 
   submitButton.disabled = !submitNote.hidden;
   form.setAttribute("data-actif", "");
@@ -161,12 +159,21 @@ const TITRES = {
 const champsService = () => [...form.querySelectorAll('input[name="service"]')];
 const serviceChoisi = () => champsService().find((c) => c.checked)?.value || "garde";
 
-function initService() {
-  const demande = new URLSearchParams(window.location.search).get("service");
+/* Service du lien */
+const serviceDuLien = () => {
+  const service = new URLSearchParams(window.location.search).get("service");
+  return TITRES[service] ? service : "";
+};
 
-  if (TITRES[demande]) {
-    champsService().find((c) => c.value === demande).checked = true;
+function cocherService(service) {
+  const choix = champsService().find((champ) => champ.value === service);
+  if (choix) {
+    choix.checked = true;
   }
+}
+
+function initService() {
+  cocherService(serviceDuLien());
 
   champsService().forEach((champ) => champ.addEventListener("change", () => {
     appliquerService();
@@ -183,10 +190,9 @@ function initService() {
   nombreChatsField.addEventListener("input", afficherPrix);
 
   appliquerService();
-  appliquerClient();
 }
 
-/* Couleur et blocs du service */
+/* Affichage du service */
 function appliquerService() {
   const service = serviceChoisi();
   const choisi = champsService().find((c) => c.checked);
@@ -214,7 +220,6 @@ function appliquerService() {
   document.getElementById("carte-observations").hidden = !garde;
 
   nombreChatsField.required = service !== "bilan";
-  communeInput.required = garde;
   frequencyField.required = garde;
   startDateInput.required = garde;
   endDateInput.required = garde;
@@ -880,57 +885,74 @@ function validateDatesLive() {
 }
 
 /* Estimation du coût */
-const TARIF_VISITE_EUR = 15;
-const TARIF_VISITE_FERIE_EUR = 22.5;
+const euros = (montant) => formatEuros(montant).replace(",00", "").replace(" ", "\u00a0");
 
-const euros = (montant) => `${Number.isInteger(montant) ? montant : montant.toFixed(2).replace(".", ",")}\u00a0€`;
-
-function ajouterLigne(conteneur, libelle, montant, remise = false) {
-  const ligne = document.createElement("p");
+function remplirLigne(ligne, libelle, montant) {
   const nom = document.createElement("span");
   const valeur = document.createElement("span");
 
-  ligne.className = remise ? "prix__ligne prix__ligne--remise" : "prix__ligne";
   nom.textContent = libelle;
   valeur.textContent = montant;
-  ligne.append(nom, valeur);
-  conteneur.append(ligne);
+  ligne.replaceChildren(nom, valeur);
+  return ligne;
+}
+
+function ajouterLigne(conteneur, libelle, montant, remise = false) {
+  const ligne = document.createElement("p");
+
+  ligne.className = remise ? "prix__ligne prix__ligne--remise" : "prix__ligne";
+  conteneur.append(remplirLigne(ligne, libelle, montant));
 }
 
 function afficherPrix() {
   const service = serviceChoisi();
-  const bloc = document.getElementById("prix");
+
+  document.getElementById("prix-lignes").replaceChildren();
+  document.getElementById("prix-total").hidden = false;
+  document.getElementById("prix").hidden = service === "bilan";
+
+  if (service === "visite") {
+    afficherTarifTraitement();
+  } else if (service === "garde") {
+    afficherEstimationGarde();
+  }
+}
+
+function afficherTarifTraitement() {
+  document.getElementById("prix-titre").textContent = "Tarif";
+  document.getElementById("prix-total").textContent = `${euros(TARIF_TRAITEMENT_EUR.passage)} par chat et par passage`;
+  document.getElementById("prix-note").textContent = `${euros(TARIF_TRAITEMENT_EUR.ferie)} les jours fériés. Déplacement inclus.`;
+}
+
+/* Période saisie */
+function periodeSaisie() {
+  const debut = getDateFieldValue("dateDebut", "date_debut");
+  const fin = getDateFieldValue("dateFin", "date_fin");
+
+  if (!isIsoDate(debut) || !isIsoDate(fin) || fin < debut) {
+    return null;
+  }
+
+  const segments = state.availabilityLoaded
+    ? availableSegments(debut, fin, state.unavailableRanges)
+    : [{ startDate: debut, endDate: fin }];
+
+  return { debut, fin, segments };
+}
+
+function afficherEstimationGarde() {
   const lignes = document.getElementById("prix-lignes");
   const total = document.getElementById("prix-total");
   const note = document.getElementById("prix-note");
-
-  lignes.replaceChildren();
-  total.hidden = false;
-
-  if (service === "bilan") {
-    bloc.hidden = true;
-    return;
-  }
-
-  if (service === "visite") {
-    document.getElementById("prix-titre").textContent = "Tarif";
-    total.textContent = `${euros(TARIF_VISITE_EUR)} par chat et par passage`;
-    note.textContent = `${euros(TARIF_VISITE_FERIE_EUR)} les jours fériés. Déplacement inclus.`;
-    bloc.hidden = false;
-    return;
-  }
-
-  const debut = getDateFieldValue("dateDebut", "date_debut");
-  const fin = getDateFieldValue("dateFin", "date_fin");
   const chats = Number.parseInt(nombreChatsField.value, 10);
-  const valide = isIsoDate(debut) && isIsoDate(fin) && fin >= debut && chats >= 1;
-  const segments = !valide ? [] : state.availabilityLoaded ? availableSegments(debut, fin, state.unavailableRanges) : [{ startDate: debut, endDate: fin }];
+  const periode = periodeSaisie();
+  const segments = periode && chats >= 1 ? periode.segments : [];
   const parametres = { chats, segments, visitesParJour: frequencyField.value.startsWith("2") ? 2 : 1 };
   const estimation = estimerGarde({ ...parametres, solidaire: form.querySelector('[name="solidaire"]').checked });
 
   document.getElementById("prix-titre").textContent = "Estimation du coût";
   note.textContent = "D’éventuels frais kilométriques peuvent s’appliquer.";
-  bloc.hidden = !estimation;
+  document.getElementById("prix").hidden = !estimation;
 
   if (!estimation) {
     return;
@@ -958,13 +980,8 @@ function afficherPrix() {
     ajouterLigne(lignes, "Majoration du 1er mai", `+\u00a0${euros(estimation.majoration)}`);
   }
 
-  const partiel = valide && compterJours(segments) < nombreDeJours(debut, fin);
-  total.replaceChildren();
-  const nom = document.createElement("span");
-  const valeur = document.createElement("span");
-  nom.textContent = partiel ? "Total des jours que je peux assurer" : "Total séjour";
-  valeur.textContent = euros(estimation.total);
-  total.append(nom, valeur);
+  const partiel = compterJours(segments) < nombreDeJours(periode.debut, periode.fin);
+  remplirLigne(total, partiel ? "Total des jours que je peux assurer" : "Total séjour", euros(estimation.total));
 }
 
 /* Récapitulatif de la période choisie */
@@ -1556,11 +1573,7 @@ function appliquerBrouillon(draft) {
   form.querySelector('[name="solidaire"]').checked = draft.solidaire === true;
   form.querySelector('[name="urgent"]').checked = draft.urgent === true;
 
-  const demande = new URLSearchParams(window.location.search).get("service");
-  const choix = champsService().find((champ) => champ.value === (TITRES[demande] ? demande : draft.service));
-  if (choix) {
-    choix.checked = true;
-  }
+  cocherService(serviceDuLien() || draft.service);
   appliquerService();
 
   if (Number.isSafeInteger(draft.startedAt) && draft.startedAt > 0) {
@@ -1583,29 +1596,6 @@ function appliquerBrouillon(draft) {
     syncPickerIsoValue(state.endPicker, fin);
   }
 }
-
-
-function resetForNewRequest() {
-  successPanel.hidden = true;
-  form.hidden = false;
-  form.reset();
-  state.startPicker?.clear();
-  state.endPicker?.clear();
-  syncPickerIsoValue(state.startPicker, "");
-  syncPickerIsoValue(state.endPicker, "");
-  state.endPicker?.set("minDate", TODAY_ISO);
-  appliquerService();
-  clearAllErrors();
-  hideAlert();
-  masquerSecoursRefus();
-  startedAtField.value = String(Date.now());
-  communeCodeInput.value = "";
-  communeCodePostalInput.value = "";
-  sessionStorage.removeItem(DRAFT_KEY);
-  loadUnavailableRanges();
-  form.scrollIntoView({ behavior: "smooth", block: "start" });
-}
-
 
 function safeParseJson(value) {
   try {

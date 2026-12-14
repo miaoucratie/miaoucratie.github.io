@@ -27,12 +27,15 @@
   /** Remise par visite */
   const REMISE_PAR_VISITE_EUR = 1;
 
-  /** Jour majoré et part ajoutée */
+  /** Jour majoré */
   const JOUR_MAJORE = '05-01';
   const MAJORATION = 0.5;
 
-  /** Période à remise unique */
+  /** Forte demande */
   const FORTE_DEMANDE = Object.freeze({ debut: '07-21', fin: '08-31' });
+
+  /** Visite traitement */
+  const TARIF_TRAITEMENT_EUR = Object.freeze({ passage: 15, ferie: 22.5 });
 
   /** Durée d'un jour */
   const JOUR_MS = 86400000;
@@ -90,7 +93,7 @@
     };
   }
 
-  /** Jours d'un morceau */
+  /** Jours d'une période */
   function joursDe({ startDate, endDate }) {
     const jours = [];
     for (let t = Date.parse(startDate); t <= Date.parse(endDate); t += JOUR_MS) {
@@ -99,7 +102,7 @@
     return jours;
   }
 
-  /** Estimation d'une garde par ses dates */
+  /** Estimation d'une garde */
   function estimerGarde({ chats = 1, segments = [], visitesParJour = 1, solidaire = false, km = 0 } = {}) {
     const parJour = Number(visitesParJour) === 2 ? 2 : 1;
     const morceaux = segments.map(joursDe);
@@ -156,6 +159,7 @@
     FRAIS_KM_EUR,
     TAUX_ACOMPTE,
     TARIF_VISITE_EUR,
+    TARIF_TRAITEMENT_EUR,
     MAX_CHATS_TARIF,
     SEUIL_SEJOUR_LONG,
     REMISE_PAR_VISITE_EUR,
