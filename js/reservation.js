@@ -151,9 +151,9 @@ function initDynamicFields() {
 
 /* Services */
 const TITRES = {
-  garde: { carte: "Détails de la garde", service: "Réserver une garde", objet: "pour vos chats" },
-  visite: { carte: "Détails de la visite", service: "Réserver une visite", objet: "pour vos chats" },
-  bilan: { carte: "Votre bilan", service: "Réserver un bilan", objet: "pour votre chat" },
+  garde: { carte: "Détails de la garde" },
+  visite: { carte: "Détails de la visite" },
+  bilan: { carte: "Votre bilan" },
 };
 
 const champsService = () => [...form.querySelectorAll('input[name="service"]')];
@@ -212,8 +212,6 @@ function appliquerService() {
     element.hidden = !element.dataset.pour.split(" ").includes(service);
   });
 
-  document.getElementById("titre-service").textContent = TITRES[service].service;
-  document.getElementById("titre-objet").textContent = TITRES[service].objet;
   document.getElementById("step-1-title").textContent = TITRES[service].carte;
 
   const garde = service === "garde";

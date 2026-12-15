@@ -8,8 +8,8 @@
   <link rel="preload" href="/fonts/cormorant-garamond-latin.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="/fonts/dm-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
 
-  <title>Réserver une garde de chats à domicile | Miaoucratie</title>
-  <meta name="description" content="Envoyez votre demande, je réponds sous 24 à 48 h. Pré-visite offerte, et rien n'est confirmé avant qu'on se soit rencontrés.">
+  <title>Réserver garde, visite ou bilan pour votre chat | Miaoucratie</title>
+  <meta name="description" content="Demande de réservation : garde de chats à domicile, visite traitement ou bilan comportemental autour de Châteaubourg. Réponse sous 24 à 48 h, sans engagement.">
 
   <link rel="canonical" href="https://miaoucratie.fr/reservation.html">
   <link rel="icon" type="image/svg+xml" href="/images/favicon.svg">
@@ -24,8 +24,8 @@
   <meta property="og:locale" content="fr_FR">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Miaoucratie">
-  <meta property="og:title" content="Réserver une garde de chats à domicile | Miaoucratie">
-  <meta property="og:description" content="Envoyez votre demande de garde. Réponse sous 24 à 48 h, pré-visite offerte avant toute confirmation.">
+  <meta property="og:title" content="Réserver garde, visite ou bilan pour votre chat | Miaoucratie">
+  <meta property="og:description" content="Garde à domicile, visite traitement ou bilan comportemental pour votre chat : envoyez votre demande, réponse sous 24 à 48 h, sans engagement.">
   <meta property="og:url" content="https://miaoucratie.fr/reservation.html">
   <meta property="og:image" content="https://miaoucratie.fr/images/logo.webp">
 
@@ -46,7 +46,12 @@
         {
           "@type": "Service",
           "@id": "https://miaoucratie.fr/reservation.html#service",
-          "serviceType": "Demande de réservation de garde de chats à domicile",
+          "serviceType": [
+            "Garde de chats à domicile",
+            "Visite traitement pour chat",
+            "Bilan comportemental du chat"
+          ],
+          "name": "Demande de réservation : garde, visite traitement ou bilan comportemental",
           "provider": {
             "@id": "https://miaoucratie.fr/#business"
           },
@@ -105,65 +110,18 @@
 <!-- GENERATED:TOPBAR:END -->
 
   <main>
-    <section class="hero">
-      <div class="container hero__grid">
-        <div class="hero__content">
-          <p class="reservation-kicker eyebrow"><span aria-hidden="true">📅</span><span>Demande de réservation</span></p>
-          <h1><span class="nowrap" id="titre-service">Réserver une garde</span> <span id="titre-objet">pour vos chats</span></h1>
-          <p class="hero__lead">
-            Remplissez le formulaire, je vous réponds sous 24 à 48&nbsp;h.<span data-pour="garde"><br/>
-            Rien n'est confirmé avant qu'on se soit rencontrés à la pré-visite.</span>
-          </p>
-        </div>
+    <div class="mm"><section class="mm-band mm-hero"><div class="mm-in"><div class="mm-herogrid">
+<figure class="mm-pola"><img src="images/meli-reservation.webp" fetchpriority="high" alt="Méli, la chatte d’Irina, endormie sur le dos, les pattes étirées sur un lit." width="960" height="1200"><figcaption>Méli</figcaption></figure>
+<div class="mm-herotext">
+<p class="section-label entete-etiquette">Demande de&nbsp;réservation</p>
+<h1 class="entete-titre">Le temps qu’il faut, <em>pour votre&nbsp;chat.</em></h1>
+<p>Vous partez, son traitement coince ou son comportement a changé&nbsp;?<br>Choisissez, puis racontez-moi.</p>
+<div class="entete-note"><div class="entete-note__icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7.5 8.5 6 8.5-6"/></svg></div><p><span>Envoyer votre demande ne vous engage à&nbsp;rien.</span> <span>Réponse sous 24&nbsp;à&nbsp;48&nbsp;h.</span></p></div>
+</div></div></div></section></div>
 
-        <div class="hero__media">
-          <div class="hero__media-frame">
-            <a class="hero__media-link"
-               href="https://www.instagram.com/reel/DZ2wqS9Kxcq/"
-               target="_blank"
-               rel="noopener"
-               aria-label="Méli, ma chatte ramenée de Corfou : voir le début de son histoire sur mon Instagram">
-              <img
-                src="images/meli-reservation.webp"
-                width="960"
-                height="1200"
-                loading="eager"
-                fetchpriority="high"
-                decoding="async"
-                alt="Méli, la chatte d'Irina, endormie sur le dos, les pattes étirées sur un lit.">
-            </a>
-          </div>
-        </div>
-      </div>
-    </section>
 
-    <section class="info-band" aria-labelledby="info-formulaire-title">
+    <section class="form-section" aria-label="Votre demande">
       <div class="container">
-        <div class="info-card">
-          <div class="info-card__icon" aria-hidden="true">i</div>
-          <div>
-            <h2 id="info-formulaire-title" class="visually-hidden">Information importante</h2>
-            <p>
-              Ce formulaire <strong>n'engage à rien</strong>. C'est une demande, que je confirme ensuite selon mes disponibilités et votre commune.
-            </p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section class="form-section" aria-labelledby="form-title">
-      <div class="container">
-        <div class="section-heading">
-          <p class="reservation-section-kicker eyebrow"><span aria-hidden="true">📅</span><span>Votre demande</span></p>
-          <h2 id="form-title">Parlons de votre chat</h2>
-          <p class="section-heading__lead">
-            Je lis chaque demande et je vous réponds sous 24 à 48&nbsp;h.<span data-pour="garde"><br/>
-            Ensuite, on convient d'une pré-visite offerte, avant toute confirmation.</span>
-          </p>
-          <p class="section-heading__lead">
-            Les champs suivis d'une étoile sont obligatoires.
-          </p>
-        </div>
 
         <div id="reservation-feedback" class="alert" role="status" aria-live="polite" hidden></div>
 
@@ -180,9 +138,10 @@
           <section class="step-card" aria-labelledby="step-1-title" data-etape="garde">
             <div class="step-card__header">
               <div class="step-card__index" aria-hidden="true" data-numero>1</div>
-              <h3 id="step-1-title" data-titre-carte>Détails de la garde</h3>
+              <h2 id="step-1-title" data-titre-carte>Détails de la garde</h2>
             </div>
             <div class="step-card__content">
+              <p class="field-help">Les champs suivis d'une étoile sont obligatoires.</p>
               <fieldset class="service-choix">
                 <legend>Votre service</legend>
                 <div class="service-choix__liste">
@@ -200,6 +159,8 @@
                   </label>
                 </div>
               </fieldset>
+
+              <p class="field-help" data-pour="garde">La pré-visite est offerte et obligatoire, avant toute confirmation.</p>
 
               <p class="encadre" data-pour="bilan" hidden>Le bilan comportemental ouvre en avril, mais vous pouvez déjà m’écrire. On prépare le rendez-vous ensemble, et je vous donne des conseils gratuits sur ce qu’il vaut mieux préparer d’ici là.</p>
 
@@ -286,7 +247,7 @@
           </section>
 
           <section class="step-card prix" id="prix" aria-labelledby="prix-titre" hidden>
-            <h3 class="prix__titre" id="prix-titre" data-titre-prix>Estimation du coût</h3>
+            <h2 class="prix__titre" id="prix-titre" data-titre-prix>Estimation du coût</h2>
             <div class="prix__lignes" id="prix-lignes"></div>
             <p class="prix__total" id="prix-total" hidden></p>
             <p class="prix__note" id="prix-note"></p>
@@ -295,7 +256,7 @@
           <section class="step-card" aria-labelledby="step-2-title" data-etape="coordonnees">
             <div class="step-card__header">
               <div class="step-card__index" aria-hidden="true" data-numero>2</div>
-              <h3 id="step-2-title">Vos coordonnées</h3>
+              <h2 id="step-2-title">Vos coordonnées</h2>
             </div>
             <div class="step-card__content">
               <div class="grid grid--two">
@@ -390,7 +351,7 @@
           <section class="step-card" aria-labelledby="step-3-title" data-etape="observations" id="carte-observations">
             <div class="step-card__header">
               <div class="step-card__index" aria-hidden="true" data-numero>3</div>
-              <h3 id="step-3-title">Observations utiles</h3>
+              <h2 id="step-3-title">Observations utiles</h2>
             </div>
             <div class="step-card__content">
               <div class="field" data-field="observations">
