@@ -1,31 +1,26 @@
 /* Page Ma méthode */
 
+/* ══ variables ══ */
 .mm {
-  --s0: 4px; --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s5: 40px; --s6: 48px; --s8: 64px; --s10: 80px;
-  --ink: var(--deep); --text: var(--mid); --accent: var(--terracotta);
+  --accent: var(--terracotta);
   --yes: #4A6B58; --yes-soft: rgba(74, 107, 88, .12);
   --no-soft: rgba(168, 71, 42, .10);
   --water: #1E5566;
   --c1: var(--terracotta); --c2: #2F6A77; --c3: #7A3E5B; --c4: #5E8266;
-  --card: #FFFFFF;
   --dots: var(--light);
   --r: 16px; --r-s: 12px;
   --shadow: 0 1px 2px rgba(30, 24, 18, .06), 0 10px 26px -12px rgba(30, 24, 18, .16);
   --shadow-up: 0 2px 4px rgba(30, 24, 18, .08), 0 18px 34px -14px rgba(30, 24, 18, .24);
-  --gap: var(--s8);
-  overflow-x: clip;
-  color: var(--text);
 }
 
-/* Structure */
-.mm-in { max-width: 1100px; margin: 0 auto; padding: 0 var(--s5); }
-.mm-band { padding: var(--s6) 0; background: var(--cream); }
-.mm-hero { padding: var(--s6) 0 var(--s4); }
-.mm-band--frise { padding: var(--s3) 0 var(--s5); }
-.mm-band--last { padding-bottom: var(--s10); }
+
+/* ══ bandes ══ */
+@media (min-width: 1100px) {
+  .mm-band--frise { padding: var(--s3) 0 var(--s5); }
+  .mm-band--last { padding-bottom: var(--s10); }
+}
 
 /* Texte courant */
-.mm p { margin: 0 0 var(--s2); font-size: 17px; text-align: justify; text-justify: inter-word; text-wrap: pretty; }
 .mm-text > p:last-child { margin-bottom: 0; }
 .mm-after { margin-top: var(--s3); }
 .mm-nb { white-space: nowrap; }
@@ -35,19 +30,11 @@
 .mm-h2 { margin: 0 0 var(--s3); scroll-margin-top: 96px; }
 .mm-no { font-family: 'Cormorant Garamond', serif; font-weight: 700; color: var(--accent); font-feature-settings: 'lnum' 1; }
 .mm-h2 .mm-no { margin-right: .2em; }
-.mm-h1 { margin: 0 0 var(--s3); font-size: clamp(34px, 4.6vw, 52px); text-wrap: balance; }
-.mm-h1 em { font-weight: 400; color: var(--rust); }
-.mm-kicker { display: flex; align-items: center; gap: var(--s1); font-weight: 700; }
-.mm-kdash { width: 16px; height: 2px; border-radius: 2px; background: var(--accent); }
 
 /* Photo */
-.mm-pola { padding: var(--s2) var(--s2) 0; background: var(--card); border-radius: 2px; box-shadow: 0 2px 5px rgba(30, 24, 18, .10), 0 22px 44px -16px rgba(30, 24, 18, .34); transform: rotate(var(--tilt)); --tilt: -1deg; }
 .mm-pola--r { --tilt: 1deg; }
-.mm-pola img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; background: var(--warm); }
-.mm-hero .mm-pola img { aspect-ratio: 1 / 1; }
 .mm-pola img[src$="irina-chaton-sur-l-epaule.jpg"] { object-position: 50% 58%; }
 .mm-pola img[src$="irina-scrubs-bleues.jpg"] { object-position: 50% 70%; }
-.mm-pola figcaption { transform: rotate(calc(-1 * var(--tilt))); padding: var(--s2) var(--s1); text-align: center; font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
 
 /* Citation */
 .mm-quote { padding: var(--s4); background: var(--warm); border-radius: var(--r); quotes: none; }
@@ -55,9 +42,6 @@
 .mm .mm-quote p { margin: 0; font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 25px; line-height: 1.32; color: var(--ink); text-align: left; text-wrap: pretty; }
 
 /* Haut de page */
-.mm-herogrid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: var(--gap); align-items: center; }
-.mm-herogrid .mm-pola { max-width: 440px; }
-.mm-herotext p:last-child { margin-bottom: 0; }
 
 /* Sections en deux colonnes */
 .mm-rail2 { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); column-gap: var(--gap); align-items: start; }
@@ -208,11 +192,6 @@
 
 @media (max-width: 1099px) {
   .mm-assos { grid-template-columns: 1fr; margin-top: var(--s2); }
-  .mm { --gap: var(--s5); }
-  .mm-in { padding: 0 var(--s4); }
-  .mm-band { padding: var(--s5) 0; }
-  .mm-herogrid { grid-template-columns: 36% minmax(0, 1fr); }
-  .mm-herogrid .mm-pola { max-width: 272px; }
   /* Photo enroulée */
   .mm-rail2 { display: block; }
   .mm-rail2::after { content: ""; display: block; clear: both; }
@@ -262,14 +241,7 @@
 
 /* Téléphone */
 @media (max-width: 699px) {
-  .mm-in { padding: 0 var(--s3); }
-  .mm-band { padding: var(--s4) 0; }
-  .mm-hero { padding: var(--s3) 0 var(--s1); }
-  .mm-herogrid { grid-template-columns: 1fr; row-gap: var(--s3); }
-  .mm-herogrid .mm-pola { width: min(62%, 240px); justify-self: center; }
-  .mm-h1 { font-size: 31px; }
   .mm-h2 { margin-bottom: var(--s2); }
-  .mm p { font-size: 16px; line-height: 1.68; }
   .mm-rail2 > .mm-quote { padding: var(--s3); }
   .mm .mm-quote p { font-size: 20px; }
   .mm-quote::before { height: 20px; font-size: 44px; }
@@ -300,15 +272,6 @@
   .mm .mm-lila { font-size: 22px; line-height: 30px; }
 }
 
-/* Texte à gauche */
-@media (max-width: 899px) {
-  .mm p { text-align: left; text-wrap: wrap; }
-}
-
-/* Petits téléphones */
-@media (max-width: 480px) {
-  .mm p { font-size: 15px; }
-}
 @media (max-width: 360px) {
   .mm-frise { grid-template-columns: 1fr; }
 }

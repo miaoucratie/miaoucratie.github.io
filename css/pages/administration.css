@@ -1,5 +1,40 @@
+    body.admin-reservation-page .hero {
+      display: block;
+      min-height: auto;
+      overflow: visible;
+      padding: 4rem 0 2.75rem;
+    }
+
+    body.admin-reservation-page .hero::before {
+      display: none;
+    }
+
+    body.admin-reservation-page .hero h1 {
+      font-size: clamp(44px, 6vw, 76px);
+    }
+
+    body.admin-reservation-page .hero h1 span {
+      display: inline-block;
+      font-weight: 400;
+      font-style: italic;
+      color: var(--rust, #A8472A);
+    }
+
+    body.admin-reservation-page .reservation-kicker {
+      margin: 0 0 18px;
+      font-family: 'DM Sans', sans-serif;
+      line-height: 1.7;
+    }
+
+    body.admin-reservation-page .reservation-kicker svg {
+      flex: 0 0 14px;
+    }
+
     body.admin-reservation-page .hero__lead {
+      margin: 1.25rem 0 0;
       max-width: 38rem;
+      color: var(--mid, #4A3728);
+      line-height: 1.85;
     }
 
     body.admin-reservation-page .admin-panel,
@@ -9,12 +44,14 @@
     }
 
     body.admin-reservation-page .hero__grid {
-      grid-template-columns: minmax(0, 1fr);
+      display: grid;
       gap: clamp(2rem, 4vw, 3.5rem);
+      align-items: center;
     }
 
     body.admin-reservation-page .hero__content {
       max-width: 44rem;
+      min-width: 0;
     }
 
     body.admin-reservation-page .admin-section {
@@ -30,4 +67,23 @@
       max-width: 100%;
     }
 
-  
+    @media (min-width: 64rem) {
+      body.admin-reservation-page .hero {
+        padding: 4.25rem 0 2.75rem;
+      }
+    }
+
+    @media (max-width: 47.99rem) {
+      body.admin-reservation-page .hero {
+        padding: 2.25rem 0 1.8rem;
+      }
+
+      body.admin-reservation-page .hero h1 {
+        font-size: clamp(42px, 15vw, 64px);
+      }
+
+      body.admin-reservation-page .hero__lead {
+        font-size: 15px;
+        line-height: 1.8;
+      }
+    }
