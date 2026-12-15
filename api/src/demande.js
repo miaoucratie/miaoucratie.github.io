@@ -59,7 +59,7 @@ function recueLe(demande) {
 
 function texteNotion(demande, adresse, date) {
   const corps = [
-    `Adresse : ${adresse || "non renseignée"}`,
+    (adresse || !demande.deja_client) && `Adresse : ${adresse || "non renseignée"}`,
     demande.frequence && `Fréquence demandée : ${frequenceLisible(demande)}`,
     demande.solidaire && "Famille d'accueil ou adoptant : justificatif à recevoir",
     demande.observations && `Observations : ${demande.observations}`,
