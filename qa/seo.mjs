@@ -3,6 +3,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, dirname, basename } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { datesIncompletes, blocsDonnees, clesEnDouble } from './dates.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SEUIL_SCORE = 89;
@@ -44,6 +45,21 @@ const verifier = (page, regle, ok, detail, gravite = 'ERREUR') => {
   if (!ok) {
     echecs += gravite === 'ERREUR' ? 1 : 0.5;
     constats.push({ page, gravite, regle, detail });
+  }
+};
+
+/* Donnees structurees */
+const verifierDonnees = (page, html) => {
+  for (const json of blocsDonnees(html)) {
+    let ok = true, donnees = null;
+    try { donnees = JSON.parse(json); } catch { ok = false; }
+    verifier(page, 'JSON-LD valide', ok, 'le bloc de donnees structurees ne se lit pas');
+    verifier(page, 'JSON-LD sans entite HTML', !json.includes('&nbsp;'),
+      'une entite HTML s\'est glissee dans le JSON, elle y reste litterale');
+    const dates = datesIncompletes(donnees);
+    verifier(page, 'date complete', dates.length === 0, dates.join(', '));
+    const doubles = ok ? clesEnDouble(json) : [];
+    verifier(page, 'JSON-LD sans cle repetee', doubles.length === 0, doubles.join(', '));
   }
 };
 
@@ -131,14 +147,7 @@ for (const page of pages) {
   }
 
   /* ── Donnees structurees ── */
-  for (const bloc of html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g) || []) {
-    const json = bloc.replace(/^<script[^>]*>/, '').replace(/<\/script>$/, '');
-    let ok = true;
-    try { JSON.parse(json); } catch { ok = false; }
-    verifier(page, 'JSON-LD valide', ok, 'le bloc de donnees structurees ne se lit pas');
-    verifier(page, 'JSON-LD sans entite HTML', !json.includes('&nbsp;'),
-      'une entite HTML s\'est glissee dans le JSON, elle y reste litterale');
-  }
+  verifierDonnees(page, html);
 
   /* ── Coherence indexation et sitemap ── */
   const robots = (tete.match(/<meta[^>]+name="robots"[^>]*>/i) || [])[0];
@@ -160,6 +169,9 @@ for (const url of urlsSitemap) {
   let existe = true;
   try { readFileSync(join(RACINE, fichier)); } catch { existe = false; }
   verifier('sitemap.xml', 'URL du sitemap existante', existe, `${url} ne correspond a aucun fichier`);
+  if (existe && fichier.endsWith('.html') && !pages.includes(fichier)) {
+    verifierDonnees(fichier, readFileSync(join(RACINE, fichier), 'utf8'));
+  }
 }
 
 /* ── Rapport ── */
@@ -186,6 +198,10 @@ if (constats.length === 0) {
 console.log(`  ${erreurs.length} erreur(s), ${alertes.length} alerte(s)`);
 console.log(`  Score : ${score} %  (seuil ${SEUIL_SCORE} %)\n`);
 
+if (process.argv.includes('--strict') && erreurs.some((c) => ['date complete', 'JSON-LD valide', 'JSON-LD sans cle repetee'].includes(c.regle))) {
+  console.error('Donnees structurees illisibles ou date incomplete');
+  process.exit(1);
+}
 if (process.argv.includes('--strict') && score < SEUIL_SCORE) {
   console.error(`Score insuffisant : ${score} % < ${SEUIL_SCORE} %`);
   process.exit(1);
