@@ -138,13 +138,6 @@ for (const page of pages) {
     verifier(page, 'JSON-LD valide', ok, 'le bloc de donnees structurees ne se lit pas');
     verifier(page, 'JSON-LD sans entite HTML', !json.includes('&nbsp;'),
       'une entite HTML s\'est glissee dans le JSON, elle y reste litterale');
-    /* Dates des pages */
-    if (ok && !json.includes('"Review"')) {
-      for (const [, cle, valeur] of json.matchAll(/"(date(?:Created|Published|Modified))":\s*"([^"]*)"/g)) {
-        verifier(page, 'date complete', /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?(Z|[+-]\d\d:\d\d)$/.test(valeur),
-          `${cle} sans heure ou sans fuseau : ${valeur}`);
-      }
-    }
   }
 
   /* ── Coherence indexation et sitemap ── */

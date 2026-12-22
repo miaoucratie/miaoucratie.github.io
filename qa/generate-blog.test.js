@@ -17,9 +17,6 @@ const EMOJI = { 'Rubrique A': '🅰️', 'Rubrique B': '🅱️' };
 const zone = (nom) => `<!-- GENERATED:${nom}:START -->\n<!-- GENERATED:${nom}:END -->`;
 const PAGES = ['coulisses-miaoucratie.html', 'un.html', 'deux.html', 'brouillon.html'];
 
-/* Décalage de Paris */
-const decalage = (jour) => (jour.slice(5, 7) >= '04' && jour.slice(5, 7) <= '10' ? '+02:00' : '+01:00');
-
 function article(a) {
   return `<!DOCTYPE html><html lang="fr"><head>
 <title>${a.seoTitle}</title>
@@ -28,7 +25,7 @@ function article(a) {
 <meta property="og:url" content="${ORIGINE}${a.url}">
 <meta property="og:image" content="${a.image}">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"BlogPosting","headline":"${a.ldHeadline}","url":"${ORIGINE}${a.url}","datePublished":"${a.datePublished}T12:00:00${decalage(a.datePublished)}","dateModified":"${a.dateModified}T12:00:00${decalage(a.dateModified)}"}
+{"@context":"https://schema.org","@type":"BlogPosting","headline":"${a.ldHeadline}","url":"${ORIGINE}${a.url}","datePublished":"${a.datePublished}","dateModified":"${a.dateModified}"}
 </script>
 </head><body>
 ${zone('TOPBAR')}

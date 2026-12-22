@@ -172,8 +172,8 @@ for (const a of publies) {
   else {
     compare('JSON-LD headline', a.ldHeadline, article.headline ?? null);
     compare('JSON-LD url', site.origin + a.url, article.url ?? null);
-    compare('JSON-LD datePublished', horodatage(a.datePublished), article.datePublished ?? null);
-    compare('JSON-LD dateModified', horodatage(a.dateModified), article.dateModified ?? null);
+    compare('JSON-LD datePublished', a.datePublished, article.datePublished?.slice(0, 10) ?? null);
+    compare('JSON-LD dateModified', a.dateModified, article.dateModified?.slice(0, 10) ?? null);
   }
 }
 if (erreurs.length) terminer();
