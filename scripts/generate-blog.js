@@ -44,6 +44,12 @@ try {
 const OBLIGATOIRES = ['slug', 'url', 'status', 'category', 'h1', 'seoTitle', 'description',
   'ldHeadline', 'cardTitle', 'cardText', 'cardCta', 'datePublished', 'dateModified', 'related', 'image'];
 const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/* Date avec heure */
+const horodatage = (jour) => {
+  const nom = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Paris', timeZoneName: 'longOffset' })
+    .formatToParts(new Date(`${jour}T12:00:00Z`)).find((p) => p.type === 'timeZoneName').value;
+  return `${jour}T12:00:00${nom.replace('GMT', '')}`;
+};
 const validerRubriques = (liste) => {
   if (!Array.isArray(liste) || !liste.length) { faute('blog/articles.json', '« site.rubriques » doit lister les categories'); return; }
   const vus = new Set();
@@ -166,8 +172,8 @@ for (const a of publies) {
   else {
     compare('JSON-LD headline', a.ldHeadline, article.headline ?? null);
     compare('JSON-LD url', site.origin + a.url, article.url ?? null);
-    compare('JSON-LD datePublished', a.datePublished, article.datePublished ?? null);
-    compare('JSON-LD dateModified', a.dateModified, article.dateModified ?? null);
+    compare('JSON-LD datePublished', a.datePublished, article.datePublished?.slice(0, 10) ?? null);
+    compare('JSON-LD dateModified', a.dateModified, article.dateModified?.slice(0, 10) ?? null);
   }
 }
 if (erreurs.length) terminer();
@@ -212,7 +218,7 @@ const jsonld = () => {
   let o;
   try { o = JSON.parse(blocs[0][1]); } catch (e) { faute('coulisses-miaoucratie.html', `JSON-LD illisible : ${e.message}`); return null; }
   /* Liste blogPost */
-  const auteur = o.author && o.author.name ? { '@type': 'Person', name: o.author.name } : null;
+  const auteur = o.author && o.author.name ? { '@type': 'Person', name: o.author.name, url: o.author.url } : null;
   o.blogPost = ordre.map((a) => {
     const p = {
       '@type': 'BlogPosting',
@@ -223,8 +229,8 @@ const jsonld = () => {
     };
     if (auteur) p.author = auteur;
     if (o.inLanguage) p.inLanguage = o.inLanguage;
-    p.datePublished = a.datePublished;
-    p.dateModified = a.dateModified;
+    p.datePublished = horodatage(a.datePublished);
+    p.dateModified = horodatage(a.dateModified);
     return p;
   });
   return JSON.stringify(o, null, 2);
